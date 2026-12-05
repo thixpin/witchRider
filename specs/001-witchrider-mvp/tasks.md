@@ -56,7 +56,7 @@ description: "Task list for WitchRider MVP"
 - [X] T020 [P] Implement screen router with focus management and a shared `aria-live` announcer in `src/app/screens.ts` and `src/ui/a11y.ts`
 - [X] T021 [P] Define `Settings` type, defaults and per-field range validation (invalid fields reset individually) in `src/persistence/settings-schema.ts` per data-model.md
 - [X] T022 Write `tests/unit/storage.test.ts` per contracts/storage.md: unavailable storage → memory store + one-time notice; corrupt JSON or unknown version → defaults + notice; partially invalid → only those fields reset; write failures caught; only keys `witchrider:settings` and `witchrider:best-times` used
-- [ ] T023 Implement versioned storage adapter with in-memory fallback and `migrate(fromVersion)` hook in `src/persistence/storage.ts` (depends on T022)
+- [X] T023 Implement versioned storage adapter with in-memory fallback and `migrate(fromVersion)` hook in `src/persistence/storage.ts` (depends on T022)
 - [ ] T024 [P] Implement page visibility handling (`visibilitychange` hidden and `pagehide` emit `pause` and `release-camera` events) in `src/app/visibility.ts` (FR-019)
 - [ ] T025 [P] Implement read-only test state hook (`window.__witchrider`) enabled only when built with `--mode e2e` and `?test=1`, never in production builds, in `src/app/test-hook.ts`
 
