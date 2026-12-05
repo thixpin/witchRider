@@ -24,6 +24,7 @@ import { Hud } from '../ui/hud';
 import { createMainMenu, type MainMenu, type MenuItem } from '../ui/main-menu';
 import { createPauseMenu, type PauseMenu } from '../ui/pause-menu';
 import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
+import { FreeFlight, bearingArrow } from '../gameplay/free-flight';
 import { buildWorld, generateWorldLayout, type BuiltWorld, type WorldLayout } from '../world/world';
 import { browserCapabilities } from './capabilities';
 import { ControlSwitch } from './control-switch';
@@ -50,6 +51,7 @@ export class Game {
   private readonly rider = new RiderModel();
   private readonly layout: WorldLayout;
   private readonly world: BuiltWorld;
+  private free: FreeFlight | null = null;
   private readonly collision: CollisionWorld;
   private readonly keyboard = new KeyboardProvider(window);
   private provider: InputProvider = this.keyboard;
@@ -169,6 +171,7 @@ export class Game {
 
   private onMenu(item: MenuItem): void {
     if (item === 'play') this.begin('play');
+    if (item === 'free') this.begin('free');
     if (item === 'calibration') {
       const camera = browserCapabilities(true).camera;
       if (!camera.available) {
@@ -207,6 +210,13 @@ export class Game {
 
   private cameraFlight(): boolean {
     return this.settings.controlMode === 'camera' && this.control.consented && this.webcam.calibration !== null;
+  }
+
+  private freeFlightHint(s: FlightState): string {
+    if (!this.free) return '';
+    const g = this.free.guidance(s.position, s.yaw);
+    if (!g) return 'Route complete – fly anywhere';
+    return `Next ring ${g.number}/${g.total} ${bearingArrow(g.bearing)} ${Math.round(g.distance)} m`;
   }
 
   private onStorageNotice(n: StorageNotice): void {
@@ -272,6 +282,8 @@ export class Game {
   private begin(mode: Mode): void {
     this.mode = mode;
     const { spawn } = this.layout.course;
+    this.free = mode === 'free' ? new FreeFlight(this.layout.course.rings) : null;
+    this.world.rings.setNext(0);
     const camera = this.cameraFlight();
     this.provider = camera ? this.webcam : this.keyboard;
     // Camera flights start slow; throttle then ramps up over at least 1 s.
@@ -354,6 +366,10 @@ export class Game {
     const bounded = applyBounds(resolved, dt);
     this.prev = this.curr;
     this.curr = bounded.state;
+    if (this.free?.update(this.prev.position, this.curr.position)) {
+      this.world.rings.setNext(this.free.next);
+      announce(this.free.next === null ? 'Route complete. Fly anywhere you like.' : `Ring passed. Next ring ${this.free.next + 1}.`);
+    }
     this.warning = bounded.warning;
   }
 
@@ -384,6 +400,7 @@ export class Game {
       const lines = this.paused ? ['Paused'] : [];
       if (camera) lines.push(`Camera ${status === 'calibrating' ? 'starting…' : status} · ${Math.round(this.webcam.snapshot().confidence * 100)}%`);
       this.hud.setStatus(lines);
+      this.hud.setHint(this.freeFlightHint(curr));
     } else {
       // Slow orbit behind the menu.
       this.rider.root.visible = false;
@@ -404,7 +421,7 @@ export class Game {
       paused: this.paused,
       simTime: c?.time ?? 0,
       timerMs: null,
-      world: { seed: this.layout.seed, ringCount: this.layout.course.rings.length, nextRing: null },
+      world: { seed: this.layout.seed, ringCount: this.layout.course.rings.length, nextRing: this.free?.next ?? null },
       camera: {
         status: this.webcam.currentStatus,
         consented: this.control.consented,
