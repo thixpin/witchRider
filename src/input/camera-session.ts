@@ -1,4 +1,4 @@
-import type { InputError } from './input-provider';
+import { InputFailure, type InputError } from './input-provider';
 
 const PREFERRED: MediaTrackConstraints = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } };
 
@@ -38,19 +38,19 @@ export class CameraSession {
   async start(deviceId = ''): Promise<HTMLVideoElement> {
     if (this.stream) return this.video;
     const md = navigator.mediaDevices;
-    if (typeof md?.getUserMedia !== 'function') throw { code: 'unsupported-browser' } satisfies InputError;
+    if (typeof md?.getUserMedia !== 'function') throw new InputFailure({ code: 'unsupported-browser' });
     const video: MediaTrackConstraints = deviceId ? { ...PREFERRED, deviceId: { exact: deviceId } } : PREFERRED;
     let stream: MediaStream;
     try {
       stream = await md.getUserMedia({ video, audio: false });
     } catch (e) {
       const name = e instanceof DOMException ? e.name : '';
-      if (name !== 'OverconstrainedError' && !(deviceId && name === 'NotFoundError')) throw toInputError(e);
+      if (name !== 'OverconstrainedError' && !(deviceId && name === 'NotFoundError')) throw new InputFailure(toInputError(e));
       // The preferred size/device is not available: fall back to any camera.
       try {
         stream = await md.getUserMedia({ video: true, audio: false });
       } catch (e2) {
-        throw toInputError(e2);
+        throw new InputFailure(toInputError(e2));
       }
     }
     this.stream = stream;
