@@ -79,7 +79,7 @@ State: `countdown → running ⇄ paused → finished`; restart returns to `coun
 
 ## Settings (persisted)
 
-quality, controlMode (`keyboard \| camera`), cameraDeviceId, mirrorPreview, sensitivity, deadZone, smoothing, cruisePreset, chaseDistance (near / normal / far), reducedMotion, showDebug, masterVolume, effectsVolume, muted. Each field is range-validated; invalid fields reset to defaults individually.
+quality, controlMode (`keyboard \| camera`; a saved preference only, it never grants camera consent, and keyboard is active after reload until the player opts in again), cameraDeviceId, mirrorPreview, sensitivity, deadZone, smoothing, cruisePreset, chaseDistance (near / normal / far), reducedMotion, showDebug, masterVolume, effectsVolume, muted. Each field is range-validated; invalid fields reset to defaults individually.
 
 ## BestTimes (persisted)
 

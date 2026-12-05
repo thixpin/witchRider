@@ -12,7 +12,7 @@
 
 ### Session 2026-12-05
 
-- Q: What is the default control method? → A: Keyboard. Camera control is opt-in.
+- Q: What is the default control method? → A: Keyboard. Camera control is opt-in. Consent applies only to the current page session.
 - Q: How does camera control handle throttle and pitch? → A: Throttle is an automatic cruise speed (no throttle gesture). Pitch comes from wrist height, or from optional colored prop markers when they are tracked confidently. Steering comes from small torso leans.
 - Q: Can the game resume by itself after tracking loss? → A: No. Resuming always needs a deliberate player action.
 - Q: Are ghost replays required? → A: No. They are optional (P3).
@@ -46,7 +46,7 @@ A seated player with a light, blunt broom-shaped prop turns on the camera, calib
 
 **Why this priority**: This is the game's distinguishing feature; it must be proven early, before the full world is built.
 
-**Independent Test**: With a fake camera stream and scripted pose input, complete consent, calibration and direction checks, then fly using camera control only.
+**Independent Test**: With a fake camera stream and scripted pose input, complete consent, calibration and direction checks while keyboard play stays available. Flying by camera is enabled and tested together with User Story 3, once tracking-loss handling is in place.
 
 **Acceptance Scenarios**:
 
@@ -56,6 +56,7 @@ A seated player with a light, blunt broom-shaped prop turns on the camera, calib
 4. **Given** calibration completes, **When** the player leans left and right and raises and lowers their hands, **Then** an on-screen check confirms left/right and climb/dive directions, in both mirrored and unmirrored preview, before play starts.
 5. **Given** camera permission is denied, no camera exists, the camera is unplugged, the browser is unsupported, or the tracking model fails to load, **When** that happens, **Then** a clear message appears and keyboard play is offered immediately.
 6. **Given** camera control, **When** the player leaves the game, switches to keyboard, or hides the tab, **Then** the camera is turned off.
+7. **Given** the saved control mode is camera, **When** the page reloads, **Then** keyboard play is available and no camera is requested until the player explicitly consents in the new page session. Choosing camera in Settings also goes through the same consent gate.
 
 ---
 
@@ -137,7 +138,7 @@ A player adjusts graphics, camera, control and audio settings, hears flight feed
 **Acceptance Scenarios**:
 
 1. **Given** any menu, **When** the player uses only Tab, arrow keys, Enter and Esc, **Then** every option is reachable and has a readable label.
-2. **Given** Settings, **When** the player changes graphics quality, control mode, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise speed, chase camera distance, reduced motion, debug panel or volume/mute, **Then** the change takes effect and survives a reload.
+2. **Given** Settings, **When** the player changes graphics quality, control mode, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise speed, chase camera distance, reduced motion, debug panel or volume/mute, **Then** the change takes effect and survives a reload. Exception: a saved camera control mode is kept as a preference but, after a reload, takes effect only once the player consents again (User Story 2, scenario 7).
 3. **Given** stored settings are corrupt, **When** the game loads, **Then** defaults are used, a notice is shown and the game works.
 4. **Given** storage is unavailable, **When** the game loads, **Then** it works for the session and explains that settings and best times will not be kept.
 5. **Given** reduced motion is on, **When** flying, **Then** camera shake and speed lines are off and field-of-view changes stay small.
@@ -200,7 +201,7 @@ In Time Trial, a translucent ghost replays the player's best run.
 ### Functional Requirements
 
 - **FR-001**: Players MUST be able to fly with the keyboard: A/D steer, W/S pitch, Shift boost, Space brake, Esc pause, Enter confirm or resume. Flight MUST stay inside the world's horizontal and altitude limits, with a warning and a gentle turn back near the edge.
-- **FR-002**: The system MUST offer opt-in camera control with explicit consent, a framing check for shoulders and hips, neutral plus four seated calibration samples (left, right, up, down), rejection of poor samples, and a left/right and climb/dive check in mirrored and unmirrored preview. Camera frames MUST be processed on the device at up to 30 Hz. On any camera, permission, browser or model failure, keyboard play MUST be offered.
+- **FR-002**: The system MUST offer opt-in camera control with explicit consent, a framing check for shoulders and hips, neutral plus four seated calibration samples (left, right, up, down), rejection of poor samples, and a left/right and climb/dive check in mirrored and unmirrored preview. Camera activation MUST require explicit consent held only in memory for the current page session. Restoring a saved camera preference MUST leave keyboard active until the player opts in, and Settings MUST use the same activation gate. Camera frames MUST be processed on the device at up to 30 Hz. On any camera, permission, browser or model failure, keyboard play MUST be offered.
 - **FR-003**: After 300 ms without reliable camera input, the system MUST return steering and pitch to neutral and reduce speed. After 1.5 s it MUST pause. Recovery MUST only make resuming available; play continues only on a deliberate player action, and speed builds up gradually.
 - **FR-004**: The system MUST generate a repeatable world from a seed, with a city, river valley, forest and mountains, a scenic spawn point, visible rings and a guided route. Free Flight MUST have no timer.
 - **FR-005**: Race MUST start after a countdown, count each ring once only when it is passed in order, within its radius and in the right direction, show feedback for a missed ring and require it to be passed, and end with a results screen offering restart.

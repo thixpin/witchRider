@@ -32,6 +32,7 @@ npm run test:e2e     # Playwright, mocked camera and pose model
 | Synthetic loss: 300 ms → neutral + slowdown, 1.5 s → pause, recovery needs deliberate resume | SC-002, FR-003 | `tests/unit/tracking-status.test.ts` ([contract](./contracts/tracking-status.md)) |
 | Stale samples dropped, not applied | SC-002 | `tests/unit/stale-samples.test.ts` |
 | Permission denied / no camera / model load failure leave keyboard playable | SC-002, FR-002 | `tests/e2e/camera-failure.spec.ts` |
+| Saved camera mode + reload → keyboard active, no camera request until fresh consent; Settings uses the same consent gate | FR-002, FR-018 | `tests/e2e/settings.spec.ts` |
 | Camera tracks stopped on exit, switch to keyboard, tab hidden | SC-006, FR-018 | `tests/e2e/camera-lifecycle.spec.ts` |
 | No network requests after load; only allow-listed storage keys | SC-005, FR-018 | `tests/e2e/privacy.spec.ts` ([contract](./contracts/storage.md)) |
 | Same seed → identical world hash | FR-004 | `tests/unit/world-seed.test.ts` |

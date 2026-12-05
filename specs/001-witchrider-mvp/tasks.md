@@ -102,7 +102,7 @@ description: "Task list for WitchRider MVP"
 
 **Goal**: Opt-in seated camera control with consent, calibration, direction check, debug panel, and keyboard fallback on any failure.
 
-**Independent Test**: With a fake camera stream and stubbed pose input, complete consent, calibration and direction checks, then fly with camera control only.
+**Independent Test**: With a fake camera stream and stubbed pose input, complete consent, calibration and direction checks while keyboard flight stays available. Flying by camera is verified in US3 (T071), after loss handling is wired.
 
 ### Tests for User Story 2
 
@@ -114,7 +114,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T049 [P] [US2] Write `tests/unit/capabilities.test.ts`: insecure context and missing `getUserMedia`/WebGL2 disable camera options with a reason (FR-019)
 - [ ] T050 [P] [US2] Write `tests/e2e/camera-failure.spec.ts`: permission denied, no camera, device ended mid-flight (status goes straight to `error` and the game pauses), and model load failure each show a message and offer keyboard play; with a delayed model stub, keyboard play is available while the model loads (FR-002, SC-002)
 - [ ] T051 [P] [US2] Write `tests/e2e/camera-lifecycle.spec.ts`: every `MediaStreamTrack` reaches `readyState === 'ended'` within 1 s of leaving the game, switching to keyboard, and hiding the page; after the page is shown again the camera stays off until the player deliberately resumes, then restarts (FR-018, FR-019, SC-006)
-- [ ] T052 [P] [US2] Write `tests/e2e/camera-calibration.spec.ts`: no camera request before consent; wizard completes with stubbed pose sequence; direction check passes in mirrored and unmirrored preview; flight responds to stubbed lean; with the debug panel enabled it shows landmarks, raw and filtered values, confidence, status, inference Hz and ms, frame time and latency (FR-011)
+- [ ] T052 [P] [US2] Write `tests/e2e/camera-calibration.spec.ts`: no camera request before consent; wizard completes with stubbed pose sequence; direction check passes in mirrored and unmirrored preview; keyboard flight remains available during camera setup; with the debug panel enabled it shows landmarks, raw and filtered values, confidence, status, inference Hz and ms, frame time and latency (FR-011)
 
 ### Implementation for User Story 2
 
@@ -133,9 +133,9 @@ description: "Task list for WitchRider MVP"
 - [ ] T065 [US2] Implement calibration wizard (framing guide, neutral + left/right/up/down samples with rejection guidance, mirror toggle, direction check) in `src/ui/calibration-wizard.ts` (FR-002)
 - [ ] T066 [P] [US2] Implement camera error screen mapping each `InputError` code to a message with a keyboard option in `src/ui/camera-error.ts`
 - [ ] T067 [P] [US2] Implement debug panel (landmarks, markers, raw/filtered values, confidence, status, inference Hz and ms, frame time, latency estimate) in `src/tracking/debug-panel.ts` (FR-011)
-- [ ] T068 [US2] Implement control switching that stops the camera when switching to keyboard, leaving the game or on `release-camera`, and restarts it only on deliberate resume after the page is shown again, in `src/app/control-switch.ts` and wire into `src/app/game.ts` (FR-018, FR-019)
+- [ ] T068 [US2] Implement the shared activation gate and control switching. Require explicit session-only consent before camera start, keep keyboard active when a saved camera preference is restored, and stop the camera when switching to keyboard, leaving the game or on `release-camera`, and restarts it only on deliberate resume after the page is shown again, in `src/app/control-switch.ts` and wire into `src/app/game.ts` (FR-002, FR-018, FR-019)
 
-**Checkpoint**: Camera flight works with fake media; T044–T052 pass; keyboard still works
+**Checkpoint**: Consent, calibration and camera lifecycle work with fake media; T044–T052 pass; flight remains keyboard-controlled until Phase 5
 
 ---
 
@@ -149,7 +149,7 @@ description: "Task list for WitchRider MVP"
 
 - [ ] T069 [P] [US3] Write `tests/unit/tracking-status.test.ts`: every transition in contracts/tracking-status.md at 300 ms, 1.5 s and 500 ms reliable; each timing met within ± 16.7 ms (one simulation step); device-lost moves any active status straight to `error`; `lost` never returns to `tracking` without resume (FR-003, SC-002)
 - [ ] T070 [P] [US3] Write `tests/unit/stale-samples.test.ts`: samples older than 300 ms at consumption are dropped, never applied (FR-010, SC-002)
-- [ ] T071 [P] [US3] Write `tests/integration/loss-no-acceleration.test.ts` with `MockProvider` → `step()`: speed never increases in `stale`, `lost` or `resumable`; steer/pitch reach 0 within 250 ms and throttle reaches 50% cruise within 500 ms (each ± 16.7 ms); after resume throttle takes ≥ 1 s to reach cruise (FR-003, SC-002)
+- [ ] T071 [P] [US3] Write `tests/integration/loss-no-acceleration.test.ts` with `MockProvider` → `step()`: speed never increases in `stale`, `lost` or `resumable`; steer/pitch reach 0 within 250 ms and throttle reaches 50% cruise within 500 ms (each ± 16.7 ms); after resume throttle takes ≥ 1 s to reach cruise. With the app loop and scripted pose input, verify that camera lean drives flight, stale tracking slows flight, loss pauses at 1.5 s, reliable tracking enables Resume while the simulation stays paused, and deliberate Resume ramps actual speed from zero (FR-003, SC-002)
 
 ### Implementation for User Story 3
 
@@ -157,9 +157,9 @@ description: "Task list for WitchRider MVP"
 - [ ] T073 [US3] Implement loss effects (steer/pitch ramp, throttle ramp, resume ramp) in `src/tracking/loss-effects.ts` and apply them in `src/input/webcam-provider.ts`
 - [ ] T074 [US3] Enforce "speed never increases while status ∈ {stale, lost, resumable}" in `src/flight/step.ts`
 - [ ] T075 [P] [US3] Implement tracking-loss pause screen (re-framing help, Resume enabled only when `resumable`) in `src/ui/tracking-pause.ts`
-- [ ] T076 [P] [US3] Add tracking confidence, status and stale warning to `src/ui/hud.ts` with `aria-live` announcements (FR-016)
+- [ ] T076 [US3] Add tracking confidence, status and stale warning to `src/ui/hud.ts` with `aria-live` announcements. In `src/app/game.ts`, wire the loss state and pause/resume handling, then route `WebcamProvider` samples into the flight simulation so camera control drives flight (depends on T072–T075; FR-003, FR-009, FR-016, SC-002)
 
-**Checkpoint**: P1 stories complete; T069–T071 pass
+**Checkpoint**: Wire camera input into flight only once T072–T076 enforce loss handling in the app loop. Camera flight is enabled when T044–T052 and T069–T071 pass.
 
 ---
 
@@ -245,7 +245,7 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 7
 
-- [ ] T103 [P] [US7] Write `tests/e2e/settings.spec.ts`: each setting in FR-007 changes behavior and survives reload; disabled storage shows the session-only notice (FR-007)
+- [ ] T103 [P] [US7] Write `tests/e2e/settings.spec.ts`: each preference in FR-007 survives reload and takes effect when applicable; selecting camera in Settings requires consent before any camera request; after saving camera mode and reloading, the preference is retained, keyboard is active, and no camera request occurs until fresh consent (FR-002, FR-018); disabled storage shows the session-only notice (FR-007)
 - [ ] T104 [P] [US7] Write `tests/e2e/keyboard-a11y.spec.ts`: every menu, setting and the Controls screen are reachable and operable with Tab, arrows, Enter and Esc, and every control has an accessible name (FR-007, FR-020, SC-007)
 - [ ] T105 [P] [US7] Write `tests/unit/reduced-motion.test.ts`: with reduced motion, chase camera FOV change ≤ 5°, no shake, speed lines disabled (FR-015)
 - [ ] T106 [P] [US7] Write `tests/unit/audio.test.ts` with a mocked `AudioContext`: no context before a user gesture; wind gain rises with speed; mute and volumes apply (FR-017)
@@ -253,7 +253,7 @@ description: "Task list for WitchRider MVP"
 ### Implementation for User Story 7
 
 - [ ] T107 [US7] Implement settings persistence (load on start, debounced 250 ms write) in `src/persistence/settings-store.ts`
-- [ ] T108 [US7] Implement settings screen (quality, control mode, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise preset, chase camera distance, reduced motion, debug panel, master/effects volume, mute) applying changes live, in `src/ui/settings-screen.ts` (FR-007)
+- [ ] T108 [US7] Implement settings screen (quality, control mode, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise preset, chase camera distance, reduced motion, debug panel, master/effects volume, mute) applying changes live and routing camera activation through the T068 consent gate, in `src/ui/settings-screen.ts` (FR-007)
 - [ ] T109 [P] [US7] Implement Controls screen (keyboard keys, camera gestures, seated safety guidance) in `src/ui/controls-screen.ts` (FR-020)
 - [ ] T110 [P] [US7] Implement speed lines and camera shake honoring reduced motion in `src/flight/effects.ts` (FR-015)
 - [ ] T111 [P] [US7] Implement audio engine (created on first user gesture, master/effects gain, mute) in `src/audio/audio-engine.ts`
@@ -372,7 +372,7 @@ After US1: US2→US3 and US4→US5→US6 can proceed as two parallel tracks; US7
 
 1. Phases 1–2
 2. US1 (keyboard flight) → validate independently
-3. US2 + US3 (camera control and safety) → validate with synthetic input; this is the riskiest part and is proven before the full world
+3. US2 calibration and lifecycle → US3 safety wiring and integrated verification → enable camera flight; this is the riskiest part and is proven before the full world
 
 ### Incremental delivery
 

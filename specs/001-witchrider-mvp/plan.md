@@ -36,7 +36,7 @@ A static, browser-only 3D broom-flying game. Keyboard and an opt-in webcam (pose
 
 | Principle | Gate | Pre-design | Post-design | Where enforced |
 |---|---|---|---|---|
-| I. Local camera privacy | Camera opt-in; frames/landmarks memory-only; tracks stopped on exit, control switch and page hide | PASS | PASS | `contracts/input-provider.md` lifecycle; `contracts/storage.md` allow-list; e2e: no-frame-egress + track-stop tests; CSP `connect-src 'self'`, `Permissions-Policy: camera=(self)`; Cloudflare Web Analytics off |
+| I. Local camera privacy | Session-only camera consent at a shared activation gate; saved mode is a preference; frames/landmarks memory-only; tracks stopped on exit, control switch and page hide | PASS | PASS | `contracts/input-provider.md` lifecycle; `contracts/storage.md` allow-list; e2e: no-frame-egress + track-stop tests; CSP `connect-src 'self'`, `Permissions-Policy: camera=(self)`; Cloudflare Web Analytics off |
 | II. Seated physical safety | Seated, small motions only; keyboard covers every mode; stale → slow, sustained loss → pause + deliberate resume | PASS | PASS | Calibration ranges capped (`data-model.md` CalibrationProfile); `contracts/tracking-status.md` state machine |
 | III. Deterministic verification | Simulation and tracking transforms testable with synthetic input; automated vs hardware checks separated | PASS | PASS | Pure modules in `src/flight`, `src/tracking`, `src/gameplay`; `MockProvider`; `docs/manual-camera-checklist.md` |
 | IV. Responsive and accessible play | Render/inference decoupled; quality + reduced-motion controls; keyboard menus; readable feedback | PASS | PASS | Inference loop separate from rAF (R-02); settings schema; Playwright keyboard-only menu test |
@@ -68,7 +68,8 @@ Key decisions (details and alternatives in [research.md](./research.md)):
 
 - **One input contract**: `InputProvider` → `ControlState` ([contracts/input-provider.md](./contracts/input-provider.md)). Keyboard, Webcam and Mock providers are interchangeable; the simulation never knows the source.
 - **Camera mapping**: steer = torso lean (shoulder-midpoint vs hip-midpoint angle, normalized by torso length); pitch = wrist height (or prop marker height when confident) relative to calibrated neutral; throttle = automatic cruise with a speed preset. No throttle gesture in MVP.
-- **Tracking loss**: explicit state machine with 300 ms stale and 1.5 s lost thresholds, deliberate resume only ([contracts/tracking-status.md](./contracts/tracking-status.md)).
+- **Camera activation**: One application-level gate handles calibration, Settings and deliberate resume. Consent is memory-only. On reload, use keyboard until the player explicitly opts in, even when Settings displays a saved camera preference.
+- **Tracking loss**: camera samples can drive flight only after the flight loop enforces loss effects, pause and deliberate resume. Use an explicit state machine with 300 ms stale and 1.5 s lost thresholds, deliberate resume only ([contracts/tracking-status.md](./contracts/tracking-status.md)).
 - **Simulation**: fixed 60 Hz step, max 5 catch-up steps, render interpolation; swept-sphere collision against simple volumes; respawn at last passed ring.
 - **Rings**: segment–plane crossing test per step, within radius, in order, single count per ring ([research.md](./research.md) R-06).
 - **Determinism**: seeded PRNG for world and course; simulation takes `(state, control, dt)` and returns new state.
@@ -142,7 +143,7 @@ docs/
 | Phase | Scope | Exit gate | Requirements |
 |---|---|---|---|
 | 1 | Scaffold, lint/typecheck/test scripts, CI verify job, minimal scene, KeyboardProvider, game loop | `npm ci && npm run lint && npm run typecheck && npm test && npm run build` green locally and in GitHub Actions | FR-001 (partial), FR-008 (partial), FR-009, FR-020 (partial), SC-003 |
-| 2 | Camera POC: consent, preview + mirror, pose, marker detector, calibration wizard, filters, status machine, debug panel, fixtures | Synthetic loss/stale tests pass; mocked denied/model-failure keeps keyboard | FR-002, FR-003, FR-009–FR-012, FR-018, FR-019, SC-002, SC-005, SC-006 |
+| 2 | Camera POC: consent, preview + mirror, pose, marker detector, calibration wizard, filters, status machine, debug panel, fixtures | Synthetic loss/stale tests and integrated pause/resume tests pass before camera flight is enabled; mocked denied/model-failure keeps keyboard | FR-002, FR-003, FR-009–FR-012, FR-018, FR-019, SC-002, SC-005, SC-006 |
 | 3 | Flight sim, chase camera, procedural rider/broom, collision, respawn; both providers drive the same sim | Timestep stability, bounds, tunneling tests pass | FR-001, FR-013–FR-015 |
 | 4 | Seeded world (city, river valley, forest, mountains), rings, course, free flight | Same seed → same scenery hash; course geometry test | FR-004 |
 | 5 | Race, Time Trial, HUD, menus, settings, persistence, audio, accessibility | Automated keyboard course run passes | FR-005–FR-007, FR-016, FR-017, FR-020, FR-021 (optional), SC-001, SC-007 |

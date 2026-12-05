@@ -1,6 +1,6 @@
 # Contract: Local storage (FR-006, FR-007)
 
-Only these keys may exist. An e2e test asserts no other `witchrider:*` key and no camera-derived data is ever written.
+Only these keys may exist. A saved camera control mode is a preference. Consent is held only in memory and is never stored. Reload starts with keyboard active until explicit camera opt-in. An e2e test asserts no other `witchrider:*` key and no camera-derived data is ever written.
 
 | Key | Value |
 |---|---|
