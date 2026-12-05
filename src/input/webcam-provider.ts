@@ -93,7 +93,11 @@ export class WebcamProvider implements InputProvider {
     this.setStatus('calibrating');
     try {
       const video = await this.camera.start(this.tuning.cameraDeviceId);
-      if (gen !== this.generation) return;
+      if (gen !== this.generation) {
+        // Stopped while the browser was still opening the camera: release it now.
+        this.camera.stop();
+        return;
+      }
       let detector: PoseDetector;
       try {
         detector = await this.loadDetector();
