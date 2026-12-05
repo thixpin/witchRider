@@ -108,7 +108,7 @@ description: "Task list for WitchRider MVP"
 
 - [X] T044 [P] [US2] Write `tests/unit/pose-mapping.test.ts` with fixtures in `tests/fixtures/poses/`: steer from hip-midpoint→shoulder-midpoint angle normalized by torso length; pitch from wrist height; coordinates always unmirrored; toggling preview mirror never flips steer sign
 - [X] T045 [P] [US2] Write `tests/unit/filters.test.ts`: outlier rejection of jumps > 0.5 within one sample; One Euro with min cutoff 1.0 Hz, beta 0.02, d-cutoff 1.0 Hz; dead zone 0.08 with 0.02 hysteresis; sensitivity gain; output clamped to [-1, 1] (FR-010)
-- [ ] T046 [P] [US2] Write `tests/unit/reliability.test.ts`: reliable only when mean shoulder+hip visibility ≥ 0.6 and torso length within 50–200% of calibrated length
+- [X] T046 [P] [US2] Write `tests/unit/reliability.test.ts`: reliable only when mean shoulder+hip visibility ≥ 0.6 and torso length within 50–200% of calibrated length
 - [ ] T047 [P] [US2] Write `tests/unit/calibration.test.ts`: each range must exceed 2× dead zone; lean beyond 20° from neutral or hand travel beyond 0.6 × torso length is rejected as too large, with a reason (FR-002, constitution II)
 - [ ] T048 [P] [US2] Write `tests/unit/marker-detector.test.ts` with synthetic `ImageData`: HSV threshold, blob centroid, reject area < 0.1% or > 10% of frame, low confidence when colors overlap (FR-012)
 - [ ] T049 [P] [US2] Write `tests/unit/capabilities.test.ts`: insecure context and missing `getUserMedia`/WebGL2 disable camera options with a reason (FR-019)
