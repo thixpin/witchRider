@@ -207,8 +207,14 @@ function minAreaBox(pts) {
   }
   // Normalise to angle in [0, π/2) so equal boxes bake identically.
   let { x, z, hx, hz, angle } = best;
-  while (angle < 0) angle += Math.PI / 2, [hx, hz] = [hz, hx];
-  while (angle >= Math.PI / 2) angle -= Math.PI / 2, [hx, hz] = [hz, hx];
+  while (angle < 0) {
+    angle += Math.PI / 2;
+    [hx, hz] = [hz, hx];
+  }
+  while (angle >= Math.PI / 2) {
+    angle -= Math.PI / 2;
+    [hx, hz] = [hz, hx];
+  }
   return { x: r1(x), z: r1(z), hx: r1(hx), hz: r1(hz), angle: r3(angle) };
 }
 
@@ -281,7 +287,10 @@ function simplify(pts, tol) {
     let far = -1, dmax = tol;
     for (let k = i + 1; k < j; k++) {
       const d = Math.abs((bx - ax) * (az - pts[k][1]) - (ax - pts[k][0]) * (bz - az)) / L;
-      if (d > dmax) (dmax = d), (far = k);
+      if (d > dmax) {
+        dmax = d;
+        far = k;
+      }
     }
     if (far >= 0) {
       keep[far] = 1;
