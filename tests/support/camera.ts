@@ -53,3 +53,34 @@ export async function setHidden(page: Page, hidden: boolean): Promise<void> {
     document.dispatchEvent(new Event('visibilitychange'));
   }, hidden);
 }
+
+/** Consent + full calibration + direction checks in both preview modes, using the pose stub. Ends on the main menu. */
+export async function calibrateCamera(page: Page): Promise<void> {
+  const { pose } = await import('../fixtures/poses');
+  await page.getByRole('button', { name: 'Calibration' }).click();
+  await page.getByRole('button', { name: 'Turn on camera' }).click();
+  const capture = async (label: string, lm: PoseLandmarks) => {
+    await setPose(page, lm);
+    await page.waitForTimeout(300);
+    await page.getByRole('button', { name: label }).click();
+  };
+  await capture('Capture neutral pose', pose());
+  await capture('Capture lean left', pose({ leanDeg: -10 }));
+  await capture('Capture lean right', pose({ leanDeg: 10 }));
+  await capture('Capture hands up', pose({ lift: 0.6 }));
+  await capture('Capture hands down', pose({ lift: 0.05 }));
+  for (let pass = 0; pass < 2; pass++) {
+    for (const [lm, name] of [
+      [pose({ leanDeg: 10 }), 'Right'],
+      [pose({ leanDeg: -10 }), 'Left'],
+      [pose({ lift: 0.6 }), 'Climb'],
+      [pose({ lift: 0.05 }), 'Dive'],
+    ] as const) {
+      await setPose(page, lm);
+      await page.getByRole('listitem').filter({ hasText: name }).and(page.locator('[data-done="true"]')).waitFor();
+    }
+    await setPose(page, pose());
+    if (pass === 0) await page.getByRole('button', { name: 'Mirror preview' }).click();
+  }
+  await page.getByRole('button', { name: 'Done' }).click();
+}

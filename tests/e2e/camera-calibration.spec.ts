@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pose } from '../fixtures/poses';
 import { gumCalls, instrumentCamera, setPose } from '../support/camera';
-import { hold, pageErrors, state } from '../support/game';
+import { pageErrors, state } from '../support/game';
 
 const settle = (page: Page) => page.waitForTimeout(300);
 
@@ -71,12 +71,10 @@ test('consent, calibration with rejection, direction check in both preview modes
 
   expect((await state(page)).camera.calibrated).toBe(true);
 
-  // Keyboard flight stays available during camera setup (camera flight is enabled in US3).
+  // After calibration, Play flies by camera for this session (camera flight itself: camera-flight.spec.ts).
+  await setPose(page, pose());
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect.poll(async () => (await state(page)).simTime).toBeGreaterThan(0.2);
-  const before = (await state(page)).flight!.yaw;
-  await hold(page, 'KeyD', 600);
-  expect((await state(page)).flight!.yaw).toBeLessThan(before - 0.05);
+  await expect.poll(async () => (await state(page)).camera.status).toBe('tracking');
 
   expect(pageErrors(page)).toEqual([]);
 });
