@@ -52,12 +52,17 @@ test('camera flight: lean steers, stale slows, loss pauses, deliberate resume ra
   await resume.click();
   await expect.poll(async () => (await state(page)).camera.status).toBe('tracking');
   expect((await state(page)).paused).toBe(false);
-  const startSpeed = (await state(page)).flight!.speed;
+  const resumed = await state(page);
+  const startSpeed = resumed.flight!.speed;
   expect(startSpeed).toBeLessThanOrEqual(atLoss.flight!.speed + 0.5);
-  // No surprise acceleration: just after Resume the throttle ramps from zero, so speed does not rise yet
-  // (the exact 1 s ramp is covered by tests/integration/loss-no-acceleration.test.ts).
-  await page.waitForTimeout(300);
-  expect((await state(page)).flight!.speed).toBeLessThanOrEqual(startSpeed + 0.5);
+  // No surprise acceleration: after Resume the throttle ramps up from zero over at least 1 s (exact ramp in
+  // loss-no-acceleration.test.ts), and speed never rises faster than normal acceleration or above cruise.
+  for (let i = 0; i < 5; i++) {
+    await page.waitForTimeout(150);
+    const s = await state(page);
+    const allowed = Math.min(cruise, startSpeed + FLIGHT.acceleration * (s.simTime - resumed.simTime));
+    expect(s.flight!.speed).toBeLessThanOrEqual(Math.max(startSpeed, allowed) + 0.5);
+  }
   await expect.poll(async () => (await state(page)).flight!.speed, { timeout: 30_000 }).toBeGreaterThan(cruise * 0.9);
 
   expect(pageErrors(page)).toEqual([]);
