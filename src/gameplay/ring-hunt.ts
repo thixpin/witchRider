@@ -130,7 +130,12 @@ export class RingHunt {
 
   update(prev: Vec3, pos: Vec3): HuntEvent {
     const ring = this.active;
-    if (this.phase !== 'running' || !ring) return {};
+    if (this.phase !== 'running') return {};
+    if (!ring) {
+      // No spots were loaded when the hunt started (cold cache): keep trying as chunks arrive.
+      this.respawn(pos, { x: pos.x - prev.x, z: pos.z - prev.z });
+      return this.active ? { spawned: this.active } : {};
+    }
 
     if (passes(prev, pos, ring)) {
       this.score += ring.points;

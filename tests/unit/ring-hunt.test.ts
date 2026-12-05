@@ -232,4 +232,17 @@ describe('RingHunt rings', () => {
     expect(h.score).toBe(HUNT.gemPoints);
     expect(h.gems).toBe(1);
   });
+
+  it('spawns a ring once spots arrive when none were loaded at the start (cold cache)', () => {
+    let spots: RingSpot[] = [];
+    const h = new RingHunt(5, () => spots, GROUND);
+    begin(h);
+    expect(h.active).toBeNull();
+    expect(h.update(v(0, 20, 0), v(0, 20, -1))).toEqual({});
+    spots = street(-40, -3000);
+    const e = h.update(v(0, 20, -1), v(0, 20, -2));
+    expect(h.active).not.toBeNull();
+    expect(h.next).not.toBeNull();
+    expect(e.spawned).toBe(h.active);
+  });
 });

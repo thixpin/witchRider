@@ -72,7 +72,7 @@ test('menus, every setting and the Controls screen work with Tab, arrows, Enter 
   await page.keyboard.press('Enter');
   const controls = page.getByRole('region', { name: 'Controls' });
   await expect(controls).toBeVisible();
-  for (const text of ['Steer', 'Climb', 'Boost', 'Brake', 'Pause', 'Lean', 'hands', 'seated']) await expect(controls).toContainText(text);
+  for (const text of ['Steer', 'Climb', 'Boost', 'Brake', 'Pause', 'Lean', 'hands', 'seated', '© OpenStreetMap contributors', 'ODbL']) await expect(controls).toContainText(text);
   await expectNamed(controls.getByRole('button'));
   await page.keyboard.press('Escape');
   await expect(menu).toBeVisible();
