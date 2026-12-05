@@ -358,7 +358,15 @@ description: "Task list for WitchRider MVP"
 - [X] T166 Show `© OpenStreetMap contributors` in the main menu and Controls screen, record the ODbL source, query and snapshot date in `docs/licenses.md`, and check both in e2e (FR-031)
 - [X] T168 [US1] Arrow keys fly too: ←/→ steer and ↑/↓ climb/dive alongside A/D and W/S in `src/input/keyboard-provider.ts`, shown on the Controls screen, with unit and e2e coverage (FR-001; requested 2026-12-05)
 - [X] T169 [US1] Speed control: Q/E and −/= step the flight's cruise target by 5 m/s between `FLIGHT.minSpeed` and the Fast preset (`src/flight/speed-control.ts`, pure), wired in `src/app/game.ts` for keyboard and camera play, shown in the HUD and on the Controls screen; unit and e2e tests (FR-001; requested 2026-12-05)
-- [ ] T167 Record FR-031 – FR-040, SC-011, SC-012 in `docs/traceability.md` and `docs/implementation-status.md`, the bake command in `quickstart.md`, and run lint, typecheck, unit, e2e, build and Pages limits
+- [ ] T170 [P] Rider detail: soot-charcoal tattered layered cloak with speed/bank/wind flutter, bristle broom tail swaying in the airflow, bent worn hat, chase camera framing; ≤ 4 draw calls; unit tests in `tests/unit/rider-model.test.ts` and `tests/unit/chase-camera.test.ts` (FR-027)
+- [ ] T171 Faster flight: Slow 35 / Normal 50 / Fast 65, boost 90 in `src/config/tuning.ts`, wind tied to speed; update tests that assume old speeds (FR-028)
+- [ ] T172 Bake: extend the query (parks, trees, shop/amenity nodes), archetypes and heights, street names, township outlines, trees/lamps/signboards with clearances, People's Park spawn facing Shwedagon and course from it; rebake; tests in `tests/unit/yangon-map.test.ts` and `tests/unit/map-spots.test.ts` (FR-041, FR-042, FR-044, FR-046)
+- [ ] T173 `buildingTiers` (pure) used by `chunkColliders` and `buildChunk`; trees and props rendered instanced; tests in `tests/unit/city-chunks.test.ts` (FR-042, FR-044)
+- [ ] T174 [P] Shwedagon stupa geometry and enclosing colliders (`src/world/stupa.ts`, `src/world/landmarks.ts`), tests in `tests/unit/stupa.test.ts` (FR-043)
+- [ ] T175 [P] Traffic and pedestrians (`src/world/traffic.ts`), instanced, ≤ 4 draw calls, tests in `tests/unit/traffic.test.ts` (FR-045)
+- [ ] T176 HUD township and nearest street; streaming prefetch along the start heading; e2e checks in `tests/e2e/ring-hunt.spec.ts` (FR-041, FR-046)
+- [ ] T177 Measure FPS, draw calls, heap and map size (SC-013) and record them in `docs/implementation-status.md`
+- [ ] T167 Record FR-031 – FR-046, SC-011 – SC-013 in `docs/traceability.md` and `docs/implementation-status.md`, the bake command in `quickstart.md`, and run lint, typecheck, unit, e2e, build and Pages limits
 
 
 ### Phase Dependencies

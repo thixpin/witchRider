@@ -72,12 +72,19 @@ Not persisted: it is derived from body landmarks (Principle I). Recalibration is
 | MapManifest | version, source (`© OpenStreetMap contributors`, ODbL), osmDate, origin {lat, lon}, chunkSize (m), bounds {minX, minZ, maxX, maxZ}, chunks[] | fetched with revalidation every load; `version` is part of the course id |
 | ChunkEntry | key `"i,j"`, file, sha256 (hex of the file bytes), bytes | key = floor(x / chunkSize), floor(z / chunkSize) |
 | MapChunk | key, buildings[], streets[], water[], ringSpots[], gemSpots[] | arrays sorted; numbers rounded to 0.1 m so rebakes are byte-stable |
-| MapBuilding | x, z, hx, hz, angle, height, facade (0–4), roof (0 flat, 1 hipped, 2 dome), colour (0xRRGGBB or −1) | hx, hz ≥ 1; 3 ≤ height ≤ 250; assigned to the chunk holding its centre; landmarks are excluded |
+| MapBuilding | x, z, hx, hz, angle, height, facade (0–4), roof (0 flat, 1 hipped, 2 dome), colour (0xRRGGBB or −1), archetype (0 shophouse, 1 house, 2 mid-rise, 3 tower, 4 civic, 5 religious) | hx, hz ≥ 1; 3 ≤ height ≤ 250; assigned to the chunk holding its centre; landmarks are excluded |
 | MapLandmark | id (OSM), name, kind (`stupa \| church \| mosque \| station \| colonial \| tower \| hall`), x, z, hx, hz, angle, height | from `scripts/yangon-landmarks.json`; drawn and collided by kind |
 | MapStreet | polyline [x, z][], kind (major, minor, alley) | used for ring and gem spots, guidance and drawing |
 | MapWater | polygon [x, z][] | drawn at ground level; not solid |
 | RingSpot | x, z, dirX, dirZ (along the street), clearWidth | ring spawned there fits within clearWidth (R-18) |
 | GemSpot | x, y, z | ≥ 3 m from colliders, 3–10 m above ground (R-19) |
+| BuildingTier (derived) | x, z, hx, hz, angle, y1 | `buildingTiers(b)`, pure: podium plus setback tiers for mid-rise and tower, all from ground level, nested inside the footprint; both meshes and colliders use it (FR-042) |
+| MapTree | x, z, height, crown radius | OSM `natural=tree` plus rows along major roads; collider = trunk and crown cylinders; ≥ 3 m from ring spots, gems, course and takeoff line (FR-044) |
+| MapProp | kind (0 lamp, 1 signboard), x, z, angle, size | on sidewalks; decorative, no collider; same clearances as trees |
+| MapStreet (names) | + name index into the chunk's `names[]` (−1 none) | English name, else Myanmar (FR-046) |
+| Township | name, nameMy, outline [x, z][] (simplified) | in the manifest; HUD shows the township containing the broom |
+| Spawn | People's Park point, y = ground + 12, yaw facing Shwedagon | takeoff line clear by 6 m for 150 m (FR-041) |
+| Vehicle / Pedestrian (memory) | street segment, lane offset, distance along, speed, colour | deterministic per chunk from its key; scenery only, no collisions (FR-045) |
 | ChunkState (memory) | key, status (`missing \| loading \| ready \| failed`), colliders, meshes | ready only when colliders are registered |
 
 ## RingHunt (FR-036, FR-038)
