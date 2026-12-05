@@ -291,7 +291,7 @@ description: "Task list for WitchRider MVP"
 - [X] T127 [P] [US8] Write `docs/manual-camera-checklist.md` (lighting, framing, marker occlusion, comfort range, left/right in both mirror modes, loss and recovery, latency, camera light off after exit; each result passed/failed/unverified)
 - [X] T128 [P] [US8] Create `docs/performance.md` template (device, browser, quality, average and p95 frame time, inference ms and Hz, or "unmeasured") (FR-022, SC-004)
 - [X] T129 [US8] Write `README.md`: live URL https://witchrider.thixpin.me and CI status badge, setup, commands, controls, calibration, troubleshooting, browser support, privacy behavior, architecture, asset licenses, test commands, limitations
-- [ ] T130 [US8] Run `npm ci && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build` from a clean clone and record results in `docs/implementation-status.md` (SC-003)
+- [X] T130 [US8] Run `npm ci && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build` from a clean clone and record results in `docs/implementation-status.md` (SC-003)
 - [ ] T131 [US8] **Account owner, needs explicit approval before any Cloudflare or DNS change**: perform the one-time setup in `docs/deployment.md` (Pages project, API token, GitHub secrets and `production` environment, custom domain, DNS, HTTPS settings); then merge to `main`, confirm the production deploy and smoke test pass within 10 minutes of the push, a deliberately failing PR does not deploy, and record the results and the Cloudflare/GitHub usage shown for the month in `docs/implementation-status.md` (FR-023–FR-025, SC-008–SC-010)
 
 **Checkpoint**: Shippable MVP, live at https://witchrider.thixpin.me

@@ -51,6 +51,7 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T177). Only results that were 
 | 2026-12-05 | T170–T177: `npm run lint`, `npm run typecheck` | pass |
 | 2026-12-05 | T170–T177: `npm test` | 44 files, 359 tests pass |
 | 2026-12-05 | T170–T177: `npm run test:e2e` | 31 tests pass (3 local workers) |
+| 2026-12-05 | T130 clean clone of `517aa0a` (Node 24.22.2, npm 11.19.1): `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` | all pass: 45 files / 376 unit tests, 35 e2e tests |
 
 ## Deployment
 
