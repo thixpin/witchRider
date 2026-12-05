@@ -150,7 +150,7 @@ description: "Task list for WitchRider MVP"
 - [X] T069 [P] [US3] Write `tests/unit/tracking-status.test.ts`: every transition in contracts/tracking-status.md at 300 ms, 1.5 s and 500 ms reliable; each timing met within ± 16.7 ms (one simulation step); device-lost moves any active status straight to `error`; `lost` never returns to `tracking` without resume (FR-003, SC-002)
 - [X] T070 [P] [US3] Write `tests/unit/stale-samples.test.ts`: samples older than 300 ms at consumption are dropped, never applied (FR-010, SC-002)
 - [X] T071 [P] [US3] Write `tests/integration/loss-no-acceleration.test.ts` with `MockProvider` → `step()`: speed never increases in `stale`, `lost` or `resumable`; steer/pitch reach 0 within 250 ms and throttle reaches 50% cruise within 500 ms (each ± 16.7 ms); after resume throttle takes ≥ 1 s to reach cruise (FR-003, SC-002)
-- [ ] T072 [P] [US3] Write `tests/e2e/camera-flight.spec.ts` (Playwright, fake camera, stubbed pose sequence through the real app loop): camera lean drives flight; stale tracking slows flight; loss pauses at 1.5 s; reliable tracking enables Resume while the simulation stays paused; deliberate Resume ramps actual speed from zero (FR-003, FR-009, SC-002)
+- [X] T072 [P] [US3] Write `tests/e2e/camera-flight.spec.ts` (Playwright, fake camera, stubbed pose sequence through the real app loop): camera lean drives flight; stale tracking slows flight; loss pauses at 1.5 s; reliable tracking enables Resume while the simulation stays paused; deliberate Resume ramps actual speed from zero (FR-003, FR-009, SC-002)
 
 ### Implementation for User Story 3
 
