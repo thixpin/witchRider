@@ -13,10 +13,10 @@ export const FLIGHT = {
   bankRate: 120 * DEG,
   autoLevelRate: 2.5,
   maxTurnRate: 80 * DEG,
-  // Fast arcade feel (FR-028, research R-16).
+  // Fast arcade feel (FR-028, research R-16; raised 2026-12-05).
   minSpeed: 10,
-  cruiseSpeeds: { slow: 30, normal: 42, fast: 55 },
-  boostSpeed: 75,
+  cruiseSpeeds: { slow: 35, normal: 50, fast: 65 },
+  boostSpeed: 90,
   acceleration: 18,
   brakeDeceleration: 30,
   drag: 0.6,
