@@ -28,6 +28,7 @@ import { announce } from '../ui/a11y';
 import { Hud } from '../ui/hud';
 import { createMainMenu, type MainMenu, type MenuItem } from '../ui/main-menu';
 import { createPauseMenu, type PauseMenu } from '../ui/pause-menu';
+import { createSettingsScreen, type SettingsScreen } from '../ui/settings-screen';
 import { createResultsScreen, formatRaceTime, type ResultsScreen } from '../ui/results';
 import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
 import { FreeFlight, bearingArrow, ringGuidance } from '../gameplay/free-flight';
@@ -83,6 +84,7 @@ export class Game {
   private readonly cameraError: CameraErrorScreen;
   private readonly trackingPause: TrackingPause;
   private readonly results: ResultsScreen;
+  private readonly settingsScreen: SettingsScreen;
   private cameraCalibrated = false;
   private frameMs = 0;
 
@@ -124,6 +126,22 @@ export class Game {
     this.router.register(this.menu);
     this.router.register(this.pauseMenu);
     this.router.register(this.results);
+    this.settingsScreen = createSettingsScreen({
+      settings: () => this.settings,
+      update: (patch) => this.store.update(patch),
+      chooseCamera: () => this.chooseCameraFromSettings(),
+      chooseKeyboard: () => {
+        this.store.update({ controlMode: 'keyboard' });
+        this.control.useKeyboard();
+        this.settingsScreen.refresh();
+      },
+      devices: () => this.cameraDevices(),
+      cameraNote: () =>
+        this.settings.controlMode === 'camera' && !this.cameraFlight() ? 'Keyboard is used until you turn the camera on again and calibrate (Calibration).' : '',
+      back: () => this.router.show('menu'),
+    });
+    this.router.register(this.settingsScreen);
+    this.store.onChange((changed) => this.applySettings(changed));
 
     const loader = e2ePoseLoader() ?? (() => import('../tracking/pose-landmarker').then((m) => m.loadPoseLandmarker()));
     this.webcam = new WebcamProvider(loader, this.settings, this.keyboard);
@@ -196,6 +214,7 @@ export class Game {
     if (item === 'free') this.begin('free');
     if (item === 'race') this.begin('race');
     if (item === 'trial') this.begin('trial');
+    if (item === 'settings') this.router.show('settings');
     if (item === 'calibration') {
       const camera = browserCapabilities(true).camera;
       if (!camera.available) {
@@ -207,6 +226,44 @@ export class Game {
         this.router.show('consent');
       }
     }
+  }
+
+  /** Camera chosen in Settings: a saved preference, which takes effect only after consent and calibration (FR-002, FR-018). */
+  private chooseCameraFromSettings(): void {
+    this.store.update({ controlMode: 'camera' });
+    const camera = browserCapabilities(true).camera;
+    if (!camera.available) {
+      this.cameraError.setError(camera.error, camera.reason);
+      this.router.show('camera-error');
+    } else if (!this.control.consented) {
+      this.router.show('consent');
+    } else if (!this.webcam.calibration) {
+      void this.startCalibration();
+    } else {
+      this.settingsScreen.refresh();
+    }
+  }
+
+  /** Device names exist only after permission, so nothing is enumerated before consent this session. */
+  private async cameraDevices(): Promise<{ id: string; label: string }[]> {
+    if (!this.control.consented || !navigator.mediaDevices?.enumerateDevices) return [];
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      return all.filter((d) => d.kind === 'videoinput' && d.deviceId).map((d) => ({ id: d.deviceId, label: d.label }));
+    } catch {
+      return [];
+    }
+  }
+
+  private applySettings(changed: (keyof Settings)[]): void {
+    const s = this.settings;
+    if (changed.includes('quality')) {
+      this.renderer.applyQuality(s.quality);
+      if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.density = QUALITY[s.quality].fogDensity;
+      this.chase.setFar(QUALITY[s.quality].drawDistance);
+    }
+    if (changed.includes('chaseDistance')) this.chase.setDistance(s.chaseDistance);
+    if (changed.includes('reducedMotion')) this.chase.reducedMotion = s.reducedMotion;
   }
 
   private async startCalibration(): Promise<void> {
@@ -384,7 +441,14 @@ export class Game {
   }
 
   private onKeyDown(e: KeyboardEvent): void {
-    if (e.code !== 'Escape' || !this.mode) return;
+    if (e.code !== 'Escape') return;
+    if (!this.mode) {
+      if (this.router.active === 'settings' || this.router.active === 'controls') {
+        e.preventDefault();
+        this.router.show('menu');
+      }
+      return;
+    }
     e.preventDefault();
     // Only a deliberate Resume leaves the tracking-loss pause.
     if (this.router.active === 'tracking-pause' || this.router.active === 'results') return;
@@ -551,6 +615,7 @@ export class Game {
         speedLines: this.speedLines.intensity,
       },
       controlMode: this.settings.controlMode,
+      audio: { started: false, master: this.settings.masterVolume, effects: this.settings.effectsVolume, muted: this.settings.muted },
       flight: c ? { position: c.position, yaw: c.yaw, pitch: c.pitch, speed: c.speed } : null,
     };
   }
