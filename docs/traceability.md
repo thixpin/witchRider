@@ -29,6 +29,7 @@ Requirement → tasks → tests. Seeded from `specs/001-witchrider-mvp/tasks.md`
 | FR-024 | The production site MUST be served only over HTTPS with a certificate managed by Cloudflar | T119, T120, T121, T125 | tests/e2e/static-build.spec.ts, tests/smoke/deployed.spec.ts | planned |
 | FR-025 | Hosting and CI/CD MUST cost $0 per month: Cloudflare Pages Free plan with no paid add-ons, | T123, T125, T131 | — | planned |
 | FR-022 | The project MUST keep an implementation status document and a requirement-to-test traceabi | T009, T128, T139 | — | planned |
+| FR-026 | During camera-controlled flight the system MUST offer a mini camera preview in a selectab | T141, T142 | tests/unit/camera-pip.test.ts, tests/e2e/camera-pip.spec.ts | planned |
 | SC-001 | An automated keyboard run completes the seeded course with every ring counted exactly once | T090, T092, T093 | tests/e2e/race-keyboard.spec.ts, tests/integration/course-run.test.ts, tests/support/autopilot.ts, tests/unit/ring-crossing.test.ts | planned |
 | SC-002 | With synthetic input, tracking loss meets FR-003 timings within one simulation step, speed | T050, T069, T070, T071, T072, T077 | tests/e2e/camera-failure.spec.ts, tests/e2e/camera-flight.spec.ts, tests/integration/loss-no-acceleration.test.ts, tests/unit/stale-samples.test.ts, tests/unit/tracking-status.test.ts | planned |
 | SC-003 | From a clean clone, a locked dependency install, lint, type check, unit tests, browser tes | T130 | — | planned |

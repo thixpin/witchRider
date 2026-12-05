@@ -57,6 +57,7 @@ A seated player with a light, blunt broom-shaped prop turns on the camera, calib
 5. **Given** camera permission is denied, no camera exists, the camera is unplugged, the browser is unsupported, or the tracking model fails to load, **When** that happens, **Then** a clear message appears and keyboard play is offered immediately.
 6. **Given** camera control, **When** the player leaves the game, switches to keyboard, or hides the tab, **Then** the camera is turned off.
 7. **Given** the saved control mode is camera, **When** the page reloads, **Then** keyboard play is available and no camera is requested until the player explicitly consents in the new page session. Choosing camera in Settings also goes through the same consent gate.
+8. **Given** camera-controlled flight, **When** the player picks a mini camera preview corner (top-left, top-right, bottom-left, bottom-right, or off; default bottom-right), **Then** a small live preview appears in that corner, follows the mirror setting, and disappears as soon as the camera or the flight stops; the choice survives a reload.
 
 ---
 
@@ -206,7 +207,7 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **FR-004**: The system MUST generate a repeatable world from a seed, with a city, river valley, forest and mountains, a scenic spawn point, visible rings and a guided route. Free Flight MUST have no timer.
 - **FR-005**: Race MUST start after a countdown, count each ring once only when it is passed in order, within its radius and in the right direction, show feedback for a missed ring and require it to be passed, and end with a results screen offering restart.
 - **FR-006**: Time Trial MUST use the race course and keep the best valid time across reloads. A valid time means every ring passed in order, paused time excluded, and no debug or tuning overrides used.
-- **FR-007**: Settings MUST include graphics quality, control mode (keyboard or camera), camera device, preview mirror, sensitivity, dead zone, smoothing, cruise speed preset (Slow, Normal, Fast), chase camera distance, reduced motion, debug panel on/off, and volume/mute, all usable from the keyboard. The system MUST recover from corrupt or unavailable storage without crashing.
+- **FR-007**: Settings MUST include graphics quality, control mode (keyboard or camera), camera device, preview mirror, camera preview corner (FR-026), sensitivity, dead zone, smoothing, cruise speed preset (Slow, Normal, Fast), chase camera distance, reduced motion, debug panel on/off, and volume/mute, all usable from the keyboard. The system MUST recover from corrupt or unavailable storage without crashing.
 - **FR-008**: The project MUST build to static files served from Cloudflare Pages at https://witchrider.thixpin.me, with all assets (including the tracking model) served from that origin, and MUST include deployment instructions, asset licenses, automated keyboard and browser tests, and a manual seated camera checklist.
 - **FR-009**: Keyboard and camera MUST produce the same normalized control signal: steer and pitch from -1 to 1, throttle from 0 to 1, boost, brake, confidence, timestamp and tracking status. Flight behavior MUST NOT depend on which source is used.
 - **FR-010**: Camera input MUST be stabilized with outlier rejection, smoothing, a dead zone with hysteresis, and clamping. Smoothing, dead zone and sensitivity MUST be adjustable. Stale frames MUST be dropped, not queued.
@@ -225,6 +226,7 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **FR-024**: The production site MUST be served only over HTTPS with a certificate managed by Cloudflare, MUST redirect HTTP to HTTPS, and MUST send security headers that allow the camera only for this site and allow network requests only to this site.
 - **FR-025**: Hosting and CI/CD MUST cost $0 per month: Cloudflare Pages Free plan with no paid add-ons, no Pages Functions or Workers, no Cloudflare Web Analytics, and GitHub Actions within the free allowance. Deployment credentials MUST be stored only as GitHub Actions secrets with the least permissions needed.
 - **FR-022**: The project MUST keep an implementation status document and a requirement-to-test traceability table up to date, and MUST record measured performance (device, browser, quality, average and 95th-percentile frame time, inference time and rate) or mark it as unmeasured.
+- **FR-026**: During camera-controlled flight the system MUST offer a mini camera preview (picture-in-picture) in a selectable corner: top-left, top-right, bottom-left, bottom-right, or off (default bottom-right). It MUST follow the preview mirror setting, show frames only from the in-memory camera stream (never stored or uploaded), and be removed as soon as the camera or the flight stops. The corner is a persisted setting.
 
 ### Key Entities
 

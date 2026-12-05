@@ -256,7 +256,7 @@ description: "Task list for WitchRider MVP"
 ### Implementation for User Story 7
 
 - [ ] T110 [US7] Implement settings persistence (load on start, debounced 250 ms write) in `src/persistence/settings-store.ts`
-- [ ] T111 [US7] Implement settings screen (quality, control mode, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise speed preset (Slow/Normal/Fast), chase camera distance, reduced motion, debug panel, master/effects volume, mute) applying changes live and routing camera activation through the T068 consent gate, in `src/ui/settings-screen.ts`, and enable the Settings entry in `src/ui/main-menu.ts` (FR-007, FR-020)
+- [ ] T111 [US7] Implement settings screen (quality, control mode, camera device, preview mirror, camera preview corner, sensitivity, dead zone, smoothing, cruise speed preset (Slow/Normal/Fast), chase camera distance, reduced motion, debug panel, master/effects volume, mute) applying changes live and routing camera activation through the T068 consent gate, in `src/ui/settings-screen.ts`, and enable the Settings entry in `src/ui/main-menu.ts` (FR-007, FR-020)
 - [ ] T112 [P] [US7] Implement Controls screen (keyboard keys, camera gestures, seated safety guidance) in `src/ui/controls-screen.ts`, and enable the Controls entry in `src/ui/main-menu.ts` (FR-020)
 - [ ] T113 [P] [US7] Implement speed lines and camera shake honoring reduced motion in `src/flight/effects.ts` (FR-015)
 - [ ] T114 [P] [US7] Implement audio engine (created on first user gesture, master/effects gain, mute) in `src/audio/audio-engine.ts`
@@ -318,6 +318,8 @@ description: "Task list for WitchRider MVP"
 - [ ] T138 Run every scenario in `specs/001-witchrider-mvp/quickstart.md` and fix regressions
 - [ ] T139 Complete `docs/traceability.md` (every FR/SC → tasks → tests) and `docs/implementation-status.md` (done, outstanding, known limitations) (FR-022)
 - [ ] T140 [US2] Wire optional prop markers: marker color settings, marker capture in the calibration wizard (`pitchSource: 'marker'`), and `markerLift` from `detectMarkers` in `src/input/webcam-provider.ts` when confidence is high, falling back to wrists otherwise; update data-model Settings first (FR-012; added after Phase 4, detector built in T061)
+- [ ] T141 [P] [US2] Write `tests/unit/camera-pip.test.ts` (`cameraPreview` validation and default `bottom-right`, corner cycling, show/hide rule) and `tests/e2e/camera-pip.spec.ts` (preview in the chosen corner during camera flight, matches the mirror setting, `off` hides it, choice survives reload, removed with its stream detached when the flight ends, the camera is unplugged or keyboard flight is used) (FR-026; added after Phase 5)
+- [ ] T142 [US2] Implement the flight camera preview in `src/ui/camera-pip.ts` (second `<video>` on the in-memory stream, corner classes, mirror), add `cameraPreview` to `src/persistence/settings-schema.ts`, load settings on start and save the preview choice through `VersionedStorage`, add a corner selector to the pause menu during camera flight, and remove the preview whenever the camera or flight stops, in `src/app/game.ts` (FR-026, FR-007, FR-018; depends on T141)
 
 ---
 
