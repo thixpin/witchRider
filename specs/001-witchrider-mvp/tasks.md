@@ -50,7 +50,7 @@ description: "Task list for WitchRider MVP"
 - [X] T014 [P] Define `InputProvider` and `InputError` union exactly as in contracts/input-provider.md in `src/input/input-provider.ts` (FR-009)
 - [X] T015 [P] Implement `MockProvider` replaying scripted `{t, steer, pitch, confidence, reliable}` entries in `src/input/mock-provider.ts`
 - [X] T016 [P] Implement seeded `mulberry32` PRNG in `src/world/prng.ts` with test `tests/unit/prng.test.ts`
-- [ ] T017 Write `tests/unit/game-loop.test.ts`: fixed 60 Hz steps, at most 5 catch-up steps per frame, interpolation alpha in [0, 1], large frame gaps do not explode
+- [X] T017 Write `tests/unit/game-loop.test.ts`: fixed 60 Hz steps, at most 5 catch-up steps per frame, interpolation alpha in [0, 1], large frame gaps do not explode
 - [ ] T018 Implement fixed-step accumulator loop with render interpolation in `src/app/game-loop.ts` (FR-013; depends on T017)
 - [ ] T019 [P] Implement WebGL2 renderer setup, resize, DPR cap from quality preset, and `dispose()` of geometries/materials/textures in `src/app/renderer.ts`
 - [ ] T020 [P] Implement screen router with focus management and a shared `aria-live` announcer in `src/app/screens.ts` and `src/ui/a11y.ts`
