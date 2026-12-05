@@ -329,7 +329,7 @@ description: "Task list for WitchRider MVP"
 - [X] T144 [US4] Generate low weaving rings with the clearance search in `src/world/course.ts` and city street / forest waypoints in `src/world/world.ts`; the autopilot run (T092) must still complete (FR-029, SC-001; depends on T143)
 - [X] T145 [P] [US1] Write `tests/unit/rider-animation.test.ts`: body roll follows bank, forward lean grows with speed, cape lift and flutter grow with speed and stay bounded (FR-027)
 - [X] T146 [US1] Implement `src/flight/rider-animation.ts` (pure) and rebuild `src/flight/rider-model.ts`: forward lean, hands on the handle, straddling legs, pointed hat, segmented wind-blown cape, bank/roll on turns (FR-027; depends on T145)
-- [ ] T147 [US1] Raise speeds and turn rate in `src/config/tuning.ts` per R-16, start FOV widening at slow cruise, and update affected tests (FR-028)
+- [X] T147 [US1] Raise speeds and turn rate in `src/config/tuning.ts` per R-16, start FOV widening at slow cruise, and update affected tests (FR-028)
 - [ ] T148 [P] Add an original SVG favicon in `public/favicon.svg` linked from `index.html` (FR-030)
 
 

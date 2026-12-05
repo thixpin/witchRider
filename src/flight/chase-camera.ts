@@ -9,9 +9,9 @@ export interface CameraPose {
   pitch: number;
 }
 
-/** Speed-based field of view: at most +15° (+5° with reduced motion) above the base (FR-015). */
+/** Speed-based field of view: widens from slow cruise, at most +15° (+5° with reduced motion) above the base (FR-015, FR-028). */
 export function fovFor(speed: number, reducedMotion: boolean): number {
-  const cruise = FLIGHT.cruiseSpeeds.normal;
+  const cruise = FLIGHT.cruiseSpeeds.slow;
   const t = Math.max(0, Math.min(1, (speed - cruise) / (FLIGHT.boostSpeed - cruise)));
   return CAMERA.baseFov + t * (reducedMotion ? CAMERA.reducedMotionFovBoost : CAMERA.maxFovBoost);
 }

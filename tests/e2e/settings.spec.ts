@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { FLIGHT } from '../../src/config/tuning';
 import { gumCalls, instrumentCamera, liveTracks } from '../support/camera';
 import { hold, openGame, pageErrors, state, storedSettings } from '../support/game';
 
@@ -67,9 +68,9 @@ test('each preference survives reload and takes effect', async ({ page }) => {
   // In flight: Fast cruise speed, and reduced motion keeps the boost FOV change within 5° with no speed lines.
   await s.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect.poll(async () => (await state(page)).flight?.speed ?? 0, { timeout: 30_000 }).toBeGreaterThan(40);
+  await expect.poll(async () => (await state(page)).flight?.speed ?? 0, { timeout: 30_000 }).toBeGreaterThan(FLIGHT.cruiseSpeeds.normal + 5);
   await page.keyboard.down('ShiftLeft');
-  await expect.poll(async () => (await state(page)).flight?.speed ?? 0, { timeout: 30_000 }).toBeGreaterThan(55);
+  await expect.poll(async () => (await state(page)).flight?.speed ?? 0, { timeout: 30_000 }).toBeGreaterThan(FLIGHT.cruiseSpeeds.fast + 5);
   const boosted = await state(page);
   await page.keyboard.up('ShiftLeft');
   expect(boosted.view.fov).toBeLessThanOrEqual(70 + 5);
