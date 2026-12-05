@@ -339,7 +339,7 @@ description: "Task list for WitchRider MVP"
 **Independent Test**: Unit and integration tests run on the committed chunks read from disk; e2e covers Ring Hunt, gems, the hold notice, attribution and cache revalidation.
 
 - [X] T149 [P] Restore `src/flight/` purity: move `chase-camera.ts` and `rider-model.ts` to `src/render/`, and add `tests/unit/purity.test.ts` failing on any DOM global or `three` import in `src/flight/`, `src/tracking/`, `src/gameplay/` (constitution III)
-- [ ] T150 Bake the map: finish `scripts/bake-yangon-map.mjs` (oriented boxes, heights, facade/roof styles, streets, water, ring and gem spots, race course, chunk files + manifest with SHA-256) with landmark overrides from `scripts/yangon-landmarks.json`; commit `public/maps/yangon/` (FR-031, FR-039, FR-040, R-17 – R-19, R-21)
+- [X] T150 Bake the map: finish `scripts/bake-yangon-map.mjs` (oriented boxes, heights, facade/roof styles, streets, water, ring and gem spots, race course, chunk files + manifest with SHA-256) with landmark overrides from `scripts/yangon-landmarks.json`; commit `public/maps/yangon/` (FR-031, FR-039, FR-040, R-17 – R-19, R-21)
 - [ ] T151 [P] Write `tests/unit/yangon-map.test.ts`: manifest hashes match the files, chunks parse and validate, orientation (Sule Pagoda east and south of Shwedagon), every chunk key matches its contents, centre-line samples inside building boxes < 5% (FR-031)
 - [X] T152 [P] Extend `tests/unit/collision.test.ts`: oriented box push-out and no tunnelling; colliders added and removed by group (FR-035, FR-033)
 - [X] T153 Implement the `obb` collider and grouped add/remove in `src/flight/collision.ts` (depends on T152)

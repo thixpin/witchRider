@@ -1,0 +1,14 @@
+{
+  "note": "Curated landmark overrides (research R-21). Heights are approximate public figures, not survey data; null keeps the OSM-derived height.",
+  "landmarks": [
+    { "id": 117379705, "name": "Shwedagon Pagoda", "kind": "stupa", "height": 99 },
+    { "id": 477836654, "name": "Sule Pagoda", "kind": "stupa", "height": 44 },
+    { "id": 117384553, "name": "Chaukhtatgyi Pagoda", "kind": "hall", "height": 24 },
+    { "id": 186939481, "name": "Holy Trinity Cathedral", "kind": "church", "height": 40 },
+    { "id": 439628149, "name": "Surti Sunni Jamae Mosque", "kind": "mosque", "height": 30 },
+    { "id": 102685394, "name": "Yangon Central Railway Station", "kind": "station", "height": 22 },
+    { "id": 102682120, "name": "The Strand Hotel", "kind": "colonial", "height": 20 },
+    { "id": 129485357, "name": "Sakura Tower", "kind": "tower", "height": null },
+    { "id": 182860265, "name": "Sule Shangri-La", "kind": "tower", "height": null }
+  ]
+}
