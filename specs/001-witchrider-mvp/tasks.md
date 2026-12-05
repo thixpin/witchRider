@@ -80,7 +80,7 @@ description: "Task list for WitchRider MVP"
 
 ### Implementation for User Story 1
 
-- [ ] T031 [P] [US1] Implement `KeyboardProvider` in `src/input/keyboard-provider.ts` (FR-001)
+- [X] T031 [P] [US1] Implement `KeyboardProvider` in `src/input/keyboard-provider.ts` (FR-001)
 - [ ] T032 [P] [US1] Implement `FlightState` and `createFlightState()` in `src/flight/flight-state.ts` per data-model.md
 - [ ] T033 [US1] Implement pure `step(state, control, dt)` arcade model (speed-dependent turn rate, bounded pitch, visual bank, auto-level, drag, boost/brake) in `src/flight/step.ts` (depends on T032)
 - [ ] T034 [US1] Implement world bounds, edge warning and soft turn-back in `src/flight/bounds.ts` (FR-001)
