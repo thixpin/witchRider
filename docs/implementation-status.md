@@ -35,6 +35,16 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 | 2026-12-05 | FR-026: `npm run lint`, `npm run typecheck` | pass except `tests/unit/world-seed.test.ts` (missing Phase 6 module) |
 | 2026-12-05 | FR-026: `npm run build` | pass; `dist/` has no `window.__witchrider` hook or pose stub (only the `__witchrider_probe__` storage probe key) |
 
+## Deployment
+
+| Date | Check | Result |
+|---|---|---|
+| 2026-12-05 | GitHub secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (repository and `production` environment) | present (names only checked) |
+| 2026-12-05 | `dig witchrider.thixpin.me` | does not resolve yet: custom domain/DNS not set up or not propagated |
+| 2026-12-05 | `https://witchrider.pages.dev` | HTTP 522 (no deployment yet) |
+| 2026-12-05 | `actionlint .github/workflows/ci.yml` | pass; deploy jobs not yet run on GitHub (unverified) |
+| 2026-12-05 | `tests/e2e/static-build.spec.ts` (production CSP applied in browser) | pass: CSP enforced, menu and real pose model work |
+
 ## Hardware and performance
 
 Physical camera checks: unverified. Performance: unmeasured. See `docs/manual-camera-checklist.md` and `docs/performance.md` once created.
