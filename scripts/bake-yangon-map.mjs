@@ -394,10 +394,11 @@ function ringSpots(m) {
       if (!span || span.width < 2 * (MAP.minRingRadius + MAP.ringMargin)) continue;
       const nx = -dz, nz = dx;
       const near = [...m.index.near(span.cx, span.cz, MAP.maxRingRadius + MAP.ringMargin + 2)];
-      let r = Math.min(MAP.maxRingRadius, span.width / 2 - MAP.ringMargin);
+      let r = Math.floor(Math.min(MAP.maxRingRadius, span.width / 2 - MAP.ringMargin) * 2) / 2;
       for (; r >= MAP.minRingRadius; r -= 0.5) {
         const [ax, az, bx, bz] = [span.cx - nx * r, span.cz - nz * r, span.cx + nx * r, span.cz + nz * r];
-        if (near.every((b) => segDist(b, ax, az, bx, bz) >= MAP.ringMargin)) break;
+        // Slack covers the 0.1 m rounding of positions and radius in the baked file.
+        if (near.every((b) => segDist(b, ax, az, bx, bz) >= MAP.ringMargin + 0.25)) break;
       }
       if (r < MAP.minRingRadius) continue;
       spots.push({ x: r1(span.cx), z: r1(span.cz), dx: r3(dx), dz: r3(dz), r: r1(r), width: r1(span.width) });
