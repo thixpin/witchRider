@@ -67,25 +67,30 @@ export function generateWorldLayout(seed: number): WorldLayout {
   const rx = (z: number): number => riverX(z, riverPhase);
   const c = REGIONS.city;
   const route: Waypoint[] = [
-    { x: -350, z: 1450, clearance: 40 },
-    // Down the open city avenue (city.ts keeps it free of buildings), below the rooftops.
-    { x: c.x, z: c.z + 300, clearance: 30 },
-    { x: c.x, z: c.z, clearance: 30 },
-    { x: c.x, z: c.z - 300, clearance: 30 },
-    { x: -300, z: 450, clearance: 40 },
-    { x: 250, z: 250, clearance: 40 },
-    // Along the river valley.
-    { x: rx(0), z: 0, clearance: 20 },
-    { x: rx(-350), z: -350, clearance: 20 },
-    { x: rx(-700), z: -700, clearance: 20 },
-    { x: 150, z: -600, clearance: 40 },
-    // Low over the forest.
-    { x: -450, z: -450, clearance: 40 },
-    { x: -950, z: -600, clearance: 40 },
+    { x: -350, z: 1450, clearance: 8 },
+    // Into the city from the south and down the open avenue, weaving from side to side between the towers.
+    { x: c.x, z: c.z + c.r + 60, clearance: 6 },
+    { x: c.x + 20, z: c.z + 360, clearance: 6 },
+    { x: c.x - 20, z: c.z + 180, clearance: 6 },
+    { x: c.x + 20, z: c.z, clearance: 6 },
+    { x: c.x - 20, z: c.z - 180, clearance: 6 },
+    { x: c.x + 20, z: c.z - 360, clearance: 6 },
+    { x: c.x, z: c.z - c.r - 60, clearance: 6 },
+    { x: -300, z: 450, clearance: 6 },
+    { x: 250, z: 250, clearance: 6 },
+    // Low along the river valley.
+    { x: rx(0), z: 0, clearance: 6 },
+    { x: rx(-350), z: -350, clearance: 6 },
+    { x: rx(-700), z: -700, clearance: 6 },
+    { x: 150, z: -600, clearance: 6 },
+    // Between the trees of the forest.
+    { x: -350, z: -350, clearance: 6 },
+    { x: -650, z: -480, clearance: 6 },
+    { x: -950, z: -600, clearance: 6 },
     // Into the mountains.
-    { x: -700, z: -1150, clearance: 45 },
-    { x: -200, z: -1450, clearance: 45 },
-    { x: 350, z: -1650, clearance: 45 },
+    { x: -700, z: -1150, clearance: 10 },
+    { x: -200, z: -1450, clearance: 10 },
+    { x: 350, z: -1650, clearance: 10 },
   ];
   const course = generateCourse(seed, { x: 0, z: 1750, clearance: 60 }, route, world);
   return { seed, heightAt, riverPhase, buildings, roads, trees, clouds, course, colliders, regionAt };
