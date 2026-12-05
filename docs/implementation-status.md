@@ -32,7 +32,7 @@ Physical camera checks: unverified. Performance: unmeasured. See `docs/manual-ca
 
 - US1 uses a placeholder flat scene until US4 adds the seeded world.
 - Main bundle is ~579 kB (Three.js); Vite warns about chunk size. Not yet optimised.
-- Real MediaPipe model loading and inference are not covered by automated tests (e2e uses the pose stub); unverified in a browser with a real camera.
+- Real MediaPipe model loading is covered by `tests/e2e/camera-model.spec.ts` (fake camera, headless Chromium): model and WASM load with HTTP 200 from this origin, `.wasm` is `application/wasm`, inference runs, no console errors. Pose accuracy with a real camera and person: unverified.
 - Inference runs on the main thread; the optional worker (R-02) is deferred, its benefit unmeasured.
 - Pose model license is recorded as Apache-2.0 but not yet checked against the model card (`docs/licenses.md`).
 - Prop marker detection exists (`src/tracking/marker-detector.ts`) but is not wired: there is no marker color setting yet.
