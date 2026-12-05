@@ -20,7 +20,7 @@ This project uses GitHub Spec Kit. Read these before changing anything:
 | `specs/001-witchrider-mvp/research.md` | Decisions with tuning values (R-01 … R-15) |
 | `specs/001-witchrider-mvp/data-model.md` | Entities and validation rules |
 | `specs/001-witchrider-mvp/contracts/` | Input provider, tracking-status state machine, storage, deployment pipeline |
-| `specs/001-witchrider-mvp/tasks.md` | Ordered tasks T001–T139 with file paths and test-first order |
+| `specs/001-witchrider-mvp/tasks.md` | Ordered tasks T001–T140 with file paths and test-first order |
 | `specs/001-witchrider-mvp/quickstart.md` | Run and validation guide |
 
 Spec Kit skills are installed for Codex in `.agents/skills/` (invoke as `$speckit-plan`) and for Claude Code in `.claude/skills/` (invoke as `/speckit-plan`). Available: `speckit-specify`, `speckit-clarify`, `speckit-plan`, `speckit-tasks`, `speckit-analyze`, `speckit-checklist`, `speckit-implement`, `speckit-converge`, `speckit-taskstoissues`, `speckit-constitution`. Use them for their stages. `speckit-analyze` requires `tasks.md` to exist.

@@ -101,12 +101,12 @@ src/
 ├── app/          # lifecycle, screen router, game loop, visibility pause
 ├── config/       # tuning constants, quality presets
 ├── input/        # InputProvider, KeyboardProvider, WebcamProvider, MockProvider, camera session
-├── tracking/     # pose mapping, marker detector, calibration, filters, TrackingStatus machine, debug overlay
+├── tracking/     # pose mapping, marker detector, calibration, filters, inference loop, TrackingStatus machine (no DOM)
 ├── flight/       # FlightState, step(), collision, respawn, chase camera
 ├── world/        # seeded PRNG, terrain, city, river/valley, forest, sky, rings, LOD/instancing
 ├── gameplay/     # modes (free/race/trial), ring crossing, race state, scoring
 ├── persistence/  # storage adapter, schema, migration, memory fallback
-├── ui/           # menus, calibration wizard, HUD, settings, pause, results, a11y helpers
+├── ui/           # menus, consent, calibration wizard, camera error, debug panel, HUD, settings, pause, results, a11y helpers
 └── audio/        # wind, chime, collision, volume/mute (starts on user gesture)
 .github/
 └── workflows/

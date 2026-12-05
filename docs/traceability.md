@@ -15,7 +15,7 @@ Requirement → tasks → tests. Seeded from `specs/001-witchrider-mvp/tasks.md`
 | FR-009 | Keyboard and camera MUST produce the same normalized control signal: steer and pitch from  | T013, T014, T063, T072, T077 | tests/e2e/camera-flight.spec.ts | planned |
 | FR-010 | Camera input MUST be stabilized with outlier rejection, smoothing, a dead zone with hyster | T045, T060, T070 | tests/unit/filters.test.ts, tests/unit/stale-samples.test.ts | planned |
 | FR-011 | An optional debug panel MUST show tracked landmarks, marker positions, raw and filtered va | T052, T067 | tests/e2e/camera-calibration.spec.ts | planned |
-| FR-012 | The system MAY use two optional colored markers on the prop to improve pitch input when th | T048, T061 | tests/unit/marker-detector.test.ts | planned |
+| FR-012 | The system MAY use two optional colored markers on the prop to improve pitch input when th | T048, T061, T140 | tests/unit/marker-detector.test.ts | detector done; wiring T140 pending (wrist fallback in use) |
 | FR-013 | Flight MUST be simulated at a fixed rate with a limit on catch-up steps, so behavior is th | T018, T029, T035 | tests/unit/collision.test.ts | planned |
 | FR-014 | A collision MUST slow the broom and push it clear | T029, T036 | tests/unit/collision.test.ts | planned |
 | FR-015 | A chase camera MUST follow the broom smoothly, with a distance the player can set (FR-007) | T037, T108, T113 | tests/unit/reduced-motion.test.ts | planned |

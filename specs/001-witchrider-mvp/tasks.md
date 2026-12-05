@@ -317,6 +317,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T137 Run the manual camera checklist where a webcam is available; record each item as passed, failed or unverified in `docs/manual-camera-checklist.md` (SC-004)
 - [ ] T138 Run every scenario in `specs/001-witchrider-mvp/quickstart.md` and fix regressions
 - [ ] T139 Complete `docs/traceability.md` (every FR/SC → tasks → tests) and `docs/implementation-status.md` (done, outstanding, known limitations) (FR-022)
+- [ ] T140 [US2] Wire optional prop markers: marker color settings, marker capture in the calibration wizard (`pitchSource: 'marker'`), and `markerLift` from `detectMarkers` in `src/input/webcam-provider.ts` when confidence is high, falling back to wrists otherwise; update data-model Settings first (FR-012; added after Phase 4, detector built in T061)
 
 ---
 
