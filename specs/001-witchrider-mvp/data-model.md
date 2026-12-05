@@ -63,6 +63,33 @@ Not persisted: it is derived from body landmarks (Principle I). Recalibration is
 | Collider | `heightfield \| box \| cylinder` + transform | |
 | Ring | index, center Vec3, normal Vec3, radius | indices contiguous from 0 |
 | Course | id, seed, rings[], spawn transform | rings reachable within bounds; validated by test |
+| Collider (added) | `obb`: centre x/z, half-extents hx/hz, angle, y0..y1 | building boxes; drawn box = collision box (FR-035) |
+
+## Yangon map (FR-031 – FR-035, FR-038)
+
+| Entity | Fields | Rules |
+|---|---|---|
+| MapManifest | version, source (`© OpenStreetMap contributors`, ODbL), osmDate, origin {lat, lon}, chunkSize (m), bounds {minX, minZ, maxX, maxZ}, chunks[] | fetched with revalidation every load; `version` is part of the course id |
+| ChunkEntry | key `"i,j"`, file, sha256 (hex of the file bytes), bytes | key = floor(x / chunkSize), floor(z / chunkSize) |
+| MapChunk | key, buildings[], streets[], water[], ringSpots[], gemSpots[] | arrays sorted; numbers rounded to 0.1 m so rebakes are byte-stable |
+| MapBuilding | x, z, hx, hz, angle, height, facade (0–4), roof (0 flat, 1 hipped, 2 dome), colour (0xRRGGBB or −1) | hx, hz ≥ 1; 3 ≤ height ≤ 250; assigned to the chunk holding its centre; landmarks are excluded |
+| MapLandmark | id (OSM), name, kind (`stupa \| church \| mosque \| station \| colonial \| tower \| hall`), x, z, hx, hz, angle, height | from `scripts/yangon-landmarks.json`; drawn and collided by kind |
+| MapStreet | polyline [x, z][], kind (major, minor, alley) | used for ring and gem spots, guidance and drawing |
+| MapWater | polygon [x, z][] | drawn at ground level; not solid |
+| RingSpot | x, z, dirX, dirZ (along the street), clearWidth | ring spawned there fits within clearWidth (R-18) |
+| GemSpot | x, y, z | ≥ 3 m from colliders, 3–10 m above ground (R-19) |
+| ChunkState (memory) | key, status (`missing \| loading \| ready \| failed`), colliders, meshes | ready only when colliders are registered |
+
+## RingHunt (FR-036, FR-038)
+
+| Field | Type | Rules |
+|---|---|---|
+| phase | `countdown \| running \| paused \| finished` | as RaceState |
+| remainingMs | number | starts at 180 000; counts down in running only |
+| active, next | HuntRing (Ring + narrow: boolean + points) | `active` removed on pass; `next` promoted; a new `next` drawn from the seeded PRNG |
+| score | number | +100 per ring, +250 narrow-gap ring, +500 per gem |
+| ringsPassed, narrowPassed | number | |
+| gems | Set of gem ids collected | memory only, cleared on restart |
 
 ## RaceState
 

@@ -276,7 +276,7 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 8
 
-- [ ] T118 [P] [US8] Write `tests/e2e/privacy.spec.ts`: after load, a camera-controlled session makes no network requests, and storage contains only `witchrider:settings` and `witchrider:best-times` with no camera-derived fields (FR-018, SC-005)
+- [ ] T118 [P] [US8] Write `tests/e2e/privacy.spec.ts`: after load, a camera-controlled session makes no network requests other than same-origin map chunk files, and storage contains only `witchrider:settings` and `witchrider:best-times` with no camera-derived fields (FR-018, SC-005)
 - [X] T119 [P] [US8] Write `tests/e2e/static-build.spec.ts`: production `dist/` served by `vite preview` loads, serves the model and WASM from same origin, and reaches the menu with no console errors; the CSP from `public/_headers` is applied in this test and does not block the pose model or worker (FR-008, FR-024)
 - [X] T120 [P] [US8] Write `tests/smoke/deployed.spec.ts` and a `test:smoke` script (Playwright, `BASE_URL` env, no fake camera): HTTPS certificate valid; `http://witchrider.thixpin.me` redirects to `https://`; `Content-Security-Policy`, `Permissions-Policy: camera=(self)…`, `Strict-Transport-Security`, `X-Content-Type-Options` present; `.wasm` served as `application/wasm`; model file returns 200; `/assets/*` has `immutable` cache; menu reachable with no console errors (FR-024, SC-009)
 
@@ -331,6 +331,32 @@ description: "Task list for WitchRider MVP"
 - [X] T146 [US1] Implement `src/flight/rider-animation.ts` (pure) and rebuild `src/flight/rider-model.ts`: forward lean, hands on the handle, straddling legs, pointed hat, segmented wind-blown cape, bank/roll on turns (FR-027; depends on T145)
 - [X] T147 [US1] Raise speeds and turn rate in `src/config/tuning.ts` per R-16, start FOV widening at slow cruise, and update affected tests (FR-028)
 - [X] T148 [P] Add an original SVG favicon in `public/favicon.svg` linked from `index.html` (FR-030)
+
+## Added scope: Yangon city, ring hunt, gems, map cache, landmarks (2026-12-05)
+
+**Goal**: US10 — the baked nine-township Yangon map streamed in chunks with a hash-checked browser cache, realistic buildings and landmarks, Ring Hunt with narrow-gap bonus, secret gems, vanishing rings, and a Yangon race course (FR-031 – FR-040, SC-011, SC-012).
+
+**Independent Test**: Unit and integration tests run on the committed chunks read from disk; e2e covers Ring Hunt, gems, the hold notice, attribution and cache revalidation.
+
+- [ ] T149 [P] Restore `src/flight/` purity: move `chase-camera.ts` and `rider-model.ts` to `src/render/`, and add `tests/unit/purity.test.ts` failing on any DOM global or `three` import in `src/flight/`, `src/tracking/`, `src/gameplay/` (constitution III)
+- [ ] T150 Bake the map: finish `scripts/bake-yangon-map.mjs` (oriented boxes, heights, facade/roof styles, streets, water, ring and gem spots, race course, chunk files + manifest with SHA-256) with landmark overrides from `scripts/yangon-landmarks.json`; commit `public/maps/yangon/` (FR-031, FR-039, FR-040, R-17 – R-19, R-21)
+- [ ] T151 [P] Write `tests/unit/yangon-map.test.ts`: manifest hashes match the files, chunks parse and validate, orientation (Sule Pagoda east and south of Shwedagon), every chunk key matches its contents, centre-line samples inside building boxes < 5% (FR-031)
+- [ ] T152 [P] Extend `tests/unit/collision.test.ts`: oriented box push-out and no tunnelling; colliders added and removed by group (FR-035, FR-033)
+- [ ] T153 Implement the `obb` collider and grouped add/remove in `src/flight/collision.ts` (depends on T152)
+- [ ] T154 [P] Write `tests/unit/map-spots.test.ts`: with all chunks loaded, every ring spot's ring, every gem and the baked race course keep ≥ 3 m from all colliders (incl. landmarks), course rings meet FR-029, narrow flags match R-18 (FR-036 – FR-038, FR-040, SC-012)
+- [ ] T155 Implement `src/world/yangon-map.ts` (pure: types, validation, chunk → colliders, landmark colliders, ring sizing) (depends on T150, T153)
+- [ ] T156 [P] Write `tests/unit/map-streamer.test.ts`: required 3 × 3 set, prefetch ahead along heading, eviction distance, load order, hold rule (FR-033)
+- [ ] T157 Implement `src/world/map-streamer.ts` (pure scheduling) (depends on T156)
+- [ ] T158 [P] Write `tests/unit/map-cache.test.ts` with fake Cache Storage and fetch: matching hash → no request; changed or new hash → fetch, verify, store; mismatch → not stored; prune removed chunks; no Cache Storage → plain fetch (FR-034, SC-011)
+- [ ] T159 Implement `src/persistence/map-cache.ts` (depends on T158)
+- [ ] T160 Rebuild the world: 12 km bounds, flat map area, outskirts forest / river valley / mountains, water, chunk meshes with instanced styled buildings and canvas facade textures (`src/world/city-chunks.ts`, `src/world/facades.ts`), landmark geometry (`src/world/landmarks.ts`); update world-seed and bounds tests (FR-004, FR-032, FR-035, FR-039, FR-040)
+- [ ] T161 Wire streaming into `src/app/game.ts`: start above the central chunk, prefetch and evict, hold with "Loading map" until required chunks are ready, race course and course id from the manifest, passed rings vanish in every mode, landmark name in the HUD; update e2e helpers and existing e2e tests (FR-033, FR-037, FR-040)
+- [ ] T162 [P] Write `tests/unit/ring-hunt.test.ts` and `tests/unit/gems.test.ts`: timer and pause, pass removes the ring and scores 100 / 250, seeded spawning ahead within ready chunks, replacement when left behind, gem collection once within 4 m, scoring and counts (FR-036, FR-038)
+- [ ] T163 Implement `src/gameplay/ring-hunt.ts` and `src/gameplay/gems.ts` (pure) (depends on T162)
+- [ ] T164 Ring Hunt in the game: menu item, HUD score / time / "Narrow gap" / "Gems n/N", narrow ring colour, gem meshes with sparkle and chime, results; `tests/integration/hunt-run.test.ts` (autopilot passes ≥ 5 rings in 3 min) and `tests/e2e/ring-hunt.spec.ts` (FR-036, FR-038, SC-012)
+- [ ] T165 [P] Write `tests/e2e/map-cache.spec.ts`: second load with an unchanged map requests the manifest and no chunk; all requests same-origin (FR-034, SC-011, SC-005)
+- [ ] T166 Show `© OpenStreetMap contributors` in the main menu and Controls screen, record the ODbL source, query and snapshot date in `docs/licenses.md`, and check both in e2e (FR-031)
+- [ ] T167 Record FR-031 – FR-040, SC-011, SC-012 in `docs/traceability.md` and `docs/implementation-status.md`, the bake command in `quickstart.md`, and run lint, typecheck, unit, e2e, build and Pages limits
 
 
 ### Phase Dependencies

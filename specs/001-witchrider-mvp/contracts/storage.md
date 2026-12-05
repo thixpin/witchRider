@@ -7,6 +7,8 @@ Only these keys may exist. A saved camera control mode is a preference. Consent 
 | `witchrider:settings` | `{ "version": 1, "data": Settings }` |
 | `witchrider:best-times` | `{ "version": 1, "data": { [courseId]: { "timeMs": number, "achievedAt": string } } }` |
 
+Besides these keys, Cache Storage holds the public map chunks under `witchrider-map-v1` ([map-streaming.md](./map-streaming.md)); it never holds player or camera data.
+
 `Settings` fields and ranges are in [data-model.md](../data-model.md). Calibration profiles, landmarks, frames and marker data are **never** stored.
 
 ## Read rules

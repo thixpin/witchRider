@@ -102,10 +102,11 @@ src/
 ├── config/       # tuning constants, quality presets
 ├── input/        # InputProvider, KeyboardProvider, WebcamProvider, MockProvider, camera session
 ├── tracking/     # pose mapping, marker detector, calibration, filters, inference loop, TrackingStatus machine (no DOM)
-├── flight/       # FlightState, step(), collision, respawn, chase camera
-├── world/        # seeded PRNG, terrain, city, river/valley, forest, sky, rings, LOD/instancing
-├── gameplay/     # modes (free/race/trial), ring crossing, race state, scoring
-├── persistence/  # storage adapter, schema, migration, memory fallback
+├── flight/       # FlightState, step(), collision (incl. oriented boxes), respawn, rider animation (no DOM, no Three.js)
+├── render/       # Three.js-only views moved out of flight/: chase camera, rider model
+├── world/        # seeded PRNG, terrain, Yangon map types and spots (pure), map streamer (pure), chunk meshes, landmarks, facades, river/valley, forest, sky, rings
+├── gameplay/     # modes (free/race/trial/hunt), ring crossing, race state, ring hunt, gems, scoring
+├── persistence/  # storage adapter, schema, migration, memory fallback, map chunk cache (Cache Storage + SHA-256)
 ├── ui/           # menus, consent, calibration wizard, camera error, debug panel, flight camera preview (PiP), HUD, settings, pause, results, a11y helpers
 └── audio/        # wind, chime, collision, volume/mute (starts on user gesture)
 .github/
@@ -114,10 +115,13 @@ src/
 wrangler.toml                  # Pages project name + build output dir
 scripts/
 ├── copy-mediapipe-assets.mjs  # postinstall: model + WASM into public/models
-└── check-pages-limits.mjs     # CI: fail if dist/ exceeds Pages Free file limits
+├── check-pages-limits.mjs     # CI: fail if dist/ exceeds Pages Free file limits
+├── bake-yangon-map.mjs        # maintainer only: OSM (cached download) → public/maps/yangon/ chunks + manifest
+└── yangon-landmarks.json      # curated landmark overrides (R-21)
 public/
 ├── _headers                   # cache, CSP, Permissions-Policy, HSTS (copied into dist/)
-└── models/       # pose_landmarker model + MediaPipe WASM (local, licensed)
+├── models/       # pose_landmarker model + MediaPipe WASM (local, licensed)
+└── maps/yangon/  # baked map: manifest.json + <i>_<j>.json chunks (© OpenStreetMap contributors, ODbL)
 tests/
 ├── unit/         # filters, calibration, mirroring, status machine, flight, collision, rings, storage
 ├── integration/  # provider → sim → race with MockProvider and fixtures
@@ -149,6 +153,7 @@ docs/
 | 5 | Race, Time Trial, HUD, menus, settings, persistence, audio, accessibility | Automated keyboard course run passes | FR-005–FR-007, FR-016, FR-017, FR-020, FR-021 (optional), SC-001, SC-007 |
 | 6 | Profiling, e2e suite, manual checklist, Cloudflare Pages deploy pipeline, custom domain, deployment docs, licenses | All SC-003 commands green in CI; production smoke test passes on https://witchrider.thixpin.me; `docs/performance.md` filled | FR-008, FR-022–FR-025, SC-003, SC-004, SC-008–SC-010 |
 | 7 | Polish, regressions, README, final status report | Traceability matrix complete; unverified hardware checks marked | all |
+| 8 | Yangon city (added 2026-12-05): bake script and chunks, oriented-box colliders, map cache and streaming with the hold rule, building styles and landmarks, 12 km world, Ring Hunt, secret gems, vanishing rings, Yangon race course, OSM attribution; `flight/` purity restored | Map-spot clearance and hunt/gem tests pass on the baked data; cache revalidation e2e; autopilot finishes the Yangon course; all existing checks green | FR-031–FR-040, SC-011, SC-012, FR-004, FR-029, SC-005 |
 
 ## Spec alignment
 
