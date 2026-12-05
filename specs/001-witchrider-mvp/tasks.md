@@ -250,7 +250,7 @@ description: "Task list for WitchRider MVP"
 
 - [X] T106 [P] [US7] Write `tests/e2e/settings.spec.ts`: each preference in FR-007 survives reload and takes effect when applicable; selecting camera in Settings requires consent before any camera request; after saving camera mode and reloading, the preference is retained, keyboard is active, and no camera request occurs until fresh consent (FR-002, FR-018); disabled storage shows the session-only notice (FR-007)
 - [ ] T107 [P] [US7] Write `tests/e2e/keyboard-a11y.spec.ts`: every menu, setting and the Controls screen are reachable and operable with Tab, arrows, Enter and Esc, and every control has an accessible name (FR-007, FR-020, SC-007)
-- [ ] T108 [P] [US7] Write `tests/unit/reduced-motion.test.ts`: without reduced motion, speed-based FOV change ≤ 15° above base; with reduced motion, FOV change ≤ 5°, no shake, speed lines disabled (FR-015)
+- [X] T108 [P] [US7] Write `tests/unit/reduced-motion.test.ts`: without reduced motion, speed-based FOV change ≤ 15° above base; with reduced motion, FOV change ≤ 5°, no shake, speed lines disabled (FR-015)
 - [ ] T109 [P] [US7] Write `tests/unit/audio.test.ts` with a mocked `AudioContext`: no context before a user gesture; wind gain rises with speed; mute and volumes apply (FR-017)
 
 ### Implementation for User Story 7
