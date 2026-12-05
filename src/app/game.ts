@@ -10,12 +10,20 @@ import { RiderModel } from '../flight/rider-model';
 import { step } from '../flight/step';
 import type { InputProvider } from '../input/input-provider';
 import { KeyboardProvider } from '../input/keyboard-provider';
+import { WebcamProvider } from '../input/webcam-provider';
 import { DEFAULT_SETTINGS, type Settings } from '../persistence/settings-schema';
+import { createCalibrationWizard, type CalibrationWizard } from '../ui/calibration-wizard';
+import { createCameraErrorScreen, type CameraErrorScreen } from '../ui/camera-error';
+import { createConsentScreen } from '../ui/consent-screen';
+import { createDebugPanel } from '../ui/debug-panel';
 import { Hud } from '../ui/hud';
 import { createMainMenu, type MainMenu, type MenuItem } from '../ui/main-menu';
 import { createPauseMenu, type PauseMenu } from '../ui/pause-menu';
 import { createPlaceholderScene, type SceneContent } from '../world/placeholder-scene';
+import { browserCapabilities } from './capabilities';
+import { ControlSwitch } from './control-switch';
 import { GameLoop } from './game-loop';
+import { e2ePoseLoader } from './pose-stub';
 import { Renderer } from './renderer';
 import { ScreenRouter } from './screens';
 import { installTestHook } from './test-hook';
@@ -41,6 +49,12 @@ export class Game {
   private readonly pauseMenu: PauseMenu;
   private readonly hud = new Hud();
   private readonly loop: GameLoop;
+  private readonly webcam: WebcamProvider;
+  private readonly control: ControlSwitch;
+  private readonly wizard: CalibrationWizard;
+  private readonly cameraError: CameraErrorScreen;
+  private cameraCalibrated = false;
+  private frameMs = 0;
 
   private mode: Mode | null = null;
   private paused = false;
@@ -71,10 +85,60 @@ export class Game {
     this.router.register(this.menu);
     this.router.register(this.pauseMenu);
 
+    // Camera control is set up here but flight stays on the keyboard until loss handling (US3) is wired.
+    const loader = e2ePoseLoader() ?? (() => import('../tracking/pose-landmarker').then((m) => m.loadPoseLandmarker()));
+    this.webcam = new WebcamProvider(loader, this.settings, this.keyboard);
+    this.control = new ControlSwitch(this.webcam);
+    this.webcam.onStatusChange((status) => {
+      if (status === 'error' && this.webcam.error) {
+        this.cameraError.setError(this.webcam.error);
+        this.router.show('camera-error');
+      }
+    });
+    this.router.register(
+      createConsentScreen({
+        accept: () => {
+          this.control.grantConsent();
+          void this.startCalibration();
+        },
+        keyboard: () => this.useKeyboard(),
+        menu: () => this.toMenu(),
+      }),
+    );
+    const debug = createDebugPanel(() => ({ status: this.webcam.currentStatus, frameMs: this.frameMs, markers: 'off (no marker colors set)' }));
+    this.wizard = createCalibrationWizard(
+      {
+        snapshot: () => this.webcam.snapshot(),
+        setProfile: (p) => {
+          this.webcam.setProfile(p);
+          this.cameraCalibrated = false;
+        },
+        done: () => {
+          this.webcam.confirm();
+          this.cameraCalibrated = true;
+          this.toMenu();
+        },
+        keyboard: () => this.useKeyboard(),
+        menu: () => this.toMenu(),
+        resumeCamera: () => void this.startCamera(),
+        deadZone: () => this.settings.deadZone,
+        mirror: () => this.settings.mirrorPreview,
+        setMirror: (on) => (this.settings.mirrorPreview = on),
+        debugVisible: () => this.settings.showDebug,
+        setDebugVisible: (on) => (this.settings.showDebug = on),
+      },
+      debug,
+    );
+    this.wizard.setVideo(this.webcam.camera.video);
+    this.cameraError = createCameraErrorScreen({ keyboard: () => this.useKeyboard(), retry: () => void this.startCalibration() });
+    this.router.register(this.wizard);
+    this.router.register(this.cameraError);
+
     this.loop = new GameLoop(SIM.dt, SIM.maxCatchUpSteps, (dt) => this.tick(dt), (alpha, frameDt) => this.draw(alpha, frameDt));
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     watchVisibility((e) => {
       if (e === 'pause' && this.mode && !this.paused) this.pause('Paused while the page was hidden.');
+      if (e === 'release-camera' && this.control.release() && this.router.active === 'calibration') this.wizard.setPhase('paused');
     });
     installTestHook(() => this.snapshot());
   }
@@ -86,6 +150,39 @@ export class Game {
 
   private onMenu(item: MenuItem): void {
     if (item === 'play') this.begin('play');
+    if (item === 'calibration') {
+      const camera = browserCapabilities(true).camera;
+      if (!camera.available) {
+        this.cameraError.setError(camera.error, camera.reason);
+        this.router.show('camera-error');
+      } else if (this.control.consented) {
+        void this.startCalibration();
+      } else {
+        this.router.show('consent');
+      }
+    }
+  }
+
+  private async startCalibration(): Promise<void> {
+    this.wizard.reset();
+    this.router.show('calibration');
+    await this.startCamera();
+  }
+
+  private async startCamera(): Promise<void> {
+    this.wizard.setPhase('loading');
+    try {
+      await this.control.startCamera();
+    } catch {
+      // The status listener shows the camera error screen.
+      return;
+    }
+    if (this.router.active === 'calibration' && this.webcam.currentStatus !== 'inactive') this.wizard.setPhase('ready');
+  }
+
+  private useKeyboard(): void {
+    this.control.useKeyboard();
+    this.toMenu();
   }
 
   private begin(mode: Mode): void {
@@ -127,6 +224,7 @@ export class Game {
     this.paused = false;
     this.prev = this.curr = null;
     this.provider.stop();
+    this.control.useKeyboard();
     this.hud.show(false);
     this.router.show('menu');
   }
@@ -157,6 +255,7 @@ export class Game {
   }
 
   private draw(alpha: number, frameDt: number): void {
+    this.frameMs = frameDt * 1000;
     const { prev, curr } = this;
     if (prev && curr) {
       const a = this.paused ? 1 : alpha;
@@ -194,6 +293,12 @@ export class Game {
       mode: this.mode,
       paused: this.paused,
       simTime: c?.time ?? 0,
+      camera: {
+        status: this.webcam.currentStatus,
+        consented: this.control.consented,
+        calibrated: this.cameraCalibrated,
+        mirror: this.settings.mirrorPreview,
+      },
       warning: this.warning,
       flight: c ? { position: c.position, yaw: c.yaw, pitch: c.pitch, speed: c.speed } : null,
     };
