@@ -7,8 +7,16 @@ export interface FlightSnapshot {
   speed: number;
 }
 
+export interface CameraSnapshot {
+  status: string;
+  consented: boolean;
+  calibrated: boolean;
+  mirror: boolean;
+}
+
 export interface GameSnapshot {
   screen: string | null;
+  camera: CameraSnapshot;
   mode: string | null;
   paused: boolean;
   simTime: number;
