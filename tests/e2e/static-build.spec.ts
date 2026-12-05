@@ -71,3 +71,13 @@ test('built site under the production CSP loads the menu and the real pose model
   expect(foreign).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+test('the favicon is an SVG linked from the page and served from this origin (FR-030)', async ({ page, request }) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect(href).toBe('/favicon.svg');
+  const icon = await request.get(href!);
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()['content-type']).toContain('image/svg+xml');
+  expect(await icon.text()).toContain('<svg');
+});

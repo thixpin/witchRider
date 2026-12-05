@@ -47,3 +47,9 @@ test('hashed assets are cached as immutable', async ({ request }) => {
   expect(r.status()).toBe(200);
   expect(r.headers()['cache-control']).toContain('immutable');
 });
+
+test('favicon is served as SVG', async ({ request }) => {
+  const icon = await request.get('/favicon.svg');
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()['content-type']).toContain('image/svg+xml');
+});
