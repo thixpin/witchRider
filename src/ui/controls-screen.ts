@@ -4,6 +4,7 @@ import { el } from './a11y';
 const KEYS: [string, string][] = [
   ['A / D or ← / →', 'Steer left / right'],
   ['W / S or ↑ / ↓', 'Climb / dive'],
+  ['Q / E or − / =', 'Slower / faster cruise speed'],
   ['Shift', 'Boost'],
   ['Space', 'Brake'],
   ['Esc', 'Pause and resume'],

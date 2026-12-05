@@ -8,6 +8,7 @@ import { applyBounds } from '../flight/bounds';
 import { createFlightState, type FlightState, type Vec3 } from '../flight/flight-state';
 import { resolveMotion, respawned, withRespawnPoint } from '../flight/respawn';
 import { RiderModel } from '../render/rider-model';
+import { speedKey, stepCruise } from '../flight/speed-control';
 import { step } from '../flight/step';
 import type { TrackingStatus } from '../input/control-state';
 import type { InputProvider } from '../input/input-provider';
@@ -81,6 +82,8 @@ export class Game {
   private readonly countdown = new Countdown();
   private readonly speedLines = new SpeedLines();
   private readonly audio: AudioEngine;
+  /** Cruise target for the current flight (speed control, FR-001); starts at the Settings preset. */
+  private cruiseTarget: number = FLIGHT.cruiseSpeeds.normal;
   private readonly loop: GameLoop;
   private readonly webcam: WebcamProvider;
   private readonly control: ControlSwitch;
@@ -392,6 +395,7 @@ export class Game {
     this.world.rings.setNext(0);
     const camera = this.cameraFlight();
     this.provider = camera ? this.webcam : this.keyboard;
+    this.cruiseTarget = FLIGHT.cruiseSpeeds[this.settings.cruisePreset];
     // Camera flights start slow; throttle then ramps up over at least 1 s.
     const state = createFlightState({ position: spawn.position, yaw: spawn.yaw, speed: camera ? FLIGHT.minSpeed : this.cruiseSpeed(), respawnPoint: spawn });
     this.prev = state;
@@ -454,6 +458,14 @@ export class Game {
   }
 
   private onKeyDown(e: KeyboardEvent): void {
+    const speed = speedKey(e.code);
+    if (speed !== 0) {
+      if (this.mode && !this.paused) {
+        e.preventDefault();
+        this.cruiseTarget = stepCruise(this.cruiseTarget, speed);
+      }
+      return;
+    }
     if (e.code !== 'Escape') return;
     if (!this.mode) {
       if (this.router.active === 'settings' || this.router.active === 'controls') {
@@ -470,7 +482,7 @@ export class Game {
   }
 
   private cruiseSpeed(): number {
-    return FLIGHT.cruiseSpeeds[this.settings.cruisePreset];
+    return this.cruiseTarget;
   }
 
   private tick(dt: number): void {
@@ -567,6 +579,7 @@ export class Game {
         stale ? 'Tracking weak – slowing down' : missed ? 'Missed ring – turn back' : this.warning ? 'Edge of the world – turning back' : '',
       );
       const lines = this.paused ? ['Paused'] : [];
+      lines.push(`Cruise ${Math.round(this.cruiseTarget * 3.6)} km/h`);
       if (this.race) {
         const r = this.race.state;
         lines.push(`Time ${formatRaceTime(r.elapsedMs)}`, `Ring ${Math.min(r.nextRing + 1, r.ringCount)}/${r.ringCount}`);
@@ -633,6 +646,7 @@ export class Game {
         speedLines: this.speedLines.intensity,
       },
       controlMode: this.settings.controlMode,
+      cruiseTarget: this.cruiseTarget,
       audio: this.audio.snapshot(),
       flight: c ? { position: c.position, yaw: c.yaw, pitch: c.pitch, speed: c.speed } : null,
     };

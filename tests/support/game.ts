@@ -36,6 +36,8 @@ export interface GameSnapshot {
   view: { quality: string; fov: number; chaseDistance: number; reducedMotion: boolean; speedLines: number };
   audio: { started: boolean; master: number; effects: number; muted: boolean };
   controlMode: string;
+  /** Cruise target of the current flight in m/s (speed control). */
+  cruiseTarget: number;
   /** Race or Time Trial run; null in other modes. */
   race: { phase: string; nextRing: number; missedRing: boolean; elapsedMs: number; valid: boolean; countdownMs: number } | null;
 }

@@ -53,3 +53,20 @@ test('arrow keys steer and climb like A/D and W/S (FR-001)', async ({ page }) =>
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(pageErrors(page)).toEqual([]);
 });
+
+test('Q/E change the cruise speed in 5 m/s steps and the broom follows (FR-001)', async ({ page }) => {
+  await openGame(page);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await state(page)).simTime).toBeGreaterThan(0.2);
+  const start = (await state(page)).cruiseTarget;
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await state(page)).cruiseTarget).toBe(start + 5);
+  await expect.poll(async () => (await state(page)).flight!.speed, { timeout: 20_000 }).toBeGreaterThan(start + 4);
+  await page.keyboard.press('KeyQ');
+  await page.keyboard.press('Minus');
+  await page.keyboard.press('KeyQ');
+  await expect.poll(async () => (await state(page)).cruiseTarget).toBe(start - 10);
+  await expect.poll(async () => (await state(page)).flight!.speed, { timeout: 20_000 }).toBeLessThan(start - 9);
+  await expect(page.getByLabel('Flight display')).toContainText(`Cruise ${Math.round((start - 10) * 3.6)} km/h`);
+  expect(pageErrors(page)).toEqual([]);
+});
