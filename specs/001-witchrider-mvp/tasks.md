@@ -226,7 +226,7 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 6
 
-- [ ] T100 [P] [US6] Write `tests/unit/best-times.test.ts`: only valid runs (all rings in order, paused time excluded, no debug/tuning overrides) that beat the stored time are written (FR-006)
+- [X] T100 [P] [US6] Write `tests/unit/best-times.test.ts`: only valid runs (all rings in order, paused time excluded, no debug/tuning overrides) that beat the stored time are written (FR-006)
 - [ ] T101 [P] [US6] Write `tests/e2e/persistence.spec.ts`: best time survives reload; corrupt `witchrider:best-times` value recovers with defaults and a notice (FR-006, FR-007)
 - [ ] T102 [P] [US6] Write `tests/e2e/time-trial-keyboard.spec.ts`: Time Trial starts from the menu and the keyboard autopilot from `tests/support/autopilot.ts` completes it with keyboard only (short e2e course, see T093); results show the time and personal best (FR-006, constitution II)
 
