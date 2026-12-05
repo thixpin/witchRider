@@ -8,6 +8,7 @@ import { createFlightState, type FlightState } from '../flight/flight-state';
 import { resolveMotion } from '../flight/respawn';
 import { RiderModel } from '../flight/rider-model';
 import { step } from '../flight/step';
+import type { TrackingStatus } from '../input/control-state';
 import type { InputProvider } from '../input/input-provider';
 import { KeyboardProvider } from '../input/keyboard-provider';
 import { WebcamProvider } from '../input/webcam-provider';
@@ -16,9 +17,11 @@ import { createCalibrationWizard, type CalibrationWizard } from '../ui/calibrati
 import { createCameraErrorScreen, type CameraErrorScreen } from '../ui/camera-error';
 import { createConsentScreen } from '../ui/consent-screen';
 import { createDebugPanel } from '../ui/debug-panel';
+import { announce } from '../ui/a11y';
 import { Hud } from '../ui/hud';
 import { createMainMenu, type MainMenu, type MenuItem } from '../ui/main-menu';
 import { createPauseMenu, type PauseMenu } from '../ui/pause-menu';
+import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
 import { createPlaceholderScene, type SceneContent } from '../world/placeholder-scene';
 import { browserCapabilities } from './capabilities';
 import { ControlSwitch } from './control-switch';
@@ -53,6 +56,7 @@ export class Game {
   private readonly control: ControlSwitch;
   private readonly wizard: CalibrationWizard;
   private readonly cameraError: CameraErrorScreen;
+  private readonly trackingPause: TrackingPause;
   private cameraCalibrated = false;
   private frameMs = 0;
 
@@ -85,16 +89,16 @@ export class Game {
     this.router.register(this.menu);
     this.router.register(this.pauseMenu);
 
-    // Camera control is set up here but flight stays on the keyboard until loss handling (US3) is wired.
     const loader = e2ePoseLoader() ?? (() => import('../tracking/pose-landmarker').then((m) => m.loadPoseLandmarker()));
     this.webcam = new WebcamProvider(loader, this.settings, this.keyboard);
     this.control = new ControlSwitch(this.webcam);
-    this.webcam.onStatusChange((status) => {
-      if (status === 'error' && this.webcam.error) {
-        this.cameraError.setError(this.webcam.error);
-        this.router.show('camera-error');
-      }
+    this.webcam.onStatusChange((status) => this.onTrackingStatus(status));
+    this.trackingPause = createTrackingPause({
+      resume: () => this.resumeTracking(),
+      keyboard: () => this.switchToKeyboard(),
+      menu: () => this.toMenu(),
     });
+    this.router.register(this.trackingPause);
     this.router.register(
       createConsentScreen({
         accept: () => {
@@ -116,6 +120,8 @@ export class Game {
         done: () => {
           this.webcam.confirm();
           this.cameraCalibrated = true;
+          // Consent was given this session, so the camera preference takes effect now.
+          this.settings.controlMode = 'camera';
           this.toMenu();
         },
         keyboard: () => this.useKeyboard(),
@@ -181,14 +187,59 @@ export class Game {
   }
 
   private useKeyboard(): void {
+    this.settings.controlMode = 'keyboard';
     this.control.useKeyboard();
     this.toMenu();
+  }
+
+  private cameraFlight(): boolean {
+    return this.settings.controlMode === 'camera' && this.control.consented && this.webcam.calibration !== null;
+  }
+
+  private onTrackingStatus(status: TrackingStatus): void {
+    if (status === 'error' && this.webcam.error) {
+      // Pause first so the broom never flies on while the error is shown.
+      if (this.mode) this.paused = true;
+      this.cameraError.setError(this.webcam.error);
+      this.router.show('camera-error');
+      return;
+    }
+    if (!this.mode || this.provider !== this.webcam) return;
+    if (status === 'lost') {
+      this.paused = true;
+      this.trackingPause.setResumable(false);
+      if (this.router.active !== 'tracking-pause') this.router.show('tracking-pause');
+    } else if (status === 'resumable') {
+      this.trackingPause.setResumable(true);
+      announce('Tracking is steady again. Resume is available.');
+    }
+  }
+
+  /** Deliberate resume after tracking loss (Resume button, or Enter on it). */
+  private resumeTracking(): void {
+    this.webcam.resume();
+    if (this.webcam.currentStatus !== 'tracking') return;
+    this.paused = false;
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.router.hide();
+  }
+
+  private switchToKeyboard(): void {
+    this.settings.controlMode = 'keyboard';
+    this.control.useKeyboard();
+    this.provider = this.keyboard;
+    this.pauseMenu.setMessage('Switched to keyboard. Select Resume to continue.');
+    this.pauseMenu.setResumeEnabled(true);
+    this.router.show('pause');
   }
 
   private begin(mode: Mode): void {
     this.mode = mode;
     const { spawn } = this.content;
-    const state = createFlightState({ position: spawn.position, yaw: spawn.yaw, speed: this.cruiseSpeed(), respawnPoint: spawn });
+    const camera = this.cameraFlight();
+    this.provider = camera ? this.webcam : this.keyboard;
+    // Camera flights start slow; throttle then ramps up over at least 1 s.
+    const state = createFlightState({ position: spawn.position, yaw: spawn.yaw, speed: camera ? FLIGHT.minSpeed : this.cruiseSpeed(), respawnPoint: spawn });
     this.prev = state;
     this.curr = state;
     this.warning = false;
@@ -197,7 +248,8 @@ export class Game {
     this.router.hide();
     this.hud.show(true);
     this.paused = false;
-    void this.provider.start();
+    void this.keyboard.start();
+    if (camera) void this.control.startCamera().catch(() => undefined);
   }
 
   private pause(message = ''): void {
@@ -210,6 +262,15 @@ export class Game {
 
   private resume(): void {
     if (!this.mode || !this.paused) return;
+    if (this.provider === this.webcam) {
+      const status = this.webcam.currentStatus;
+      if (status === 'lost' || status === 'resumable') {
+        this.router.show('tracking-pause');
+        return;
+      }
+      // Released while the page was hidden: restarting the camera is this deliberate action.
+      if (status === 'inactive') void this.control.startCamera().catch(() => undefined);
+    }
     this.paused = false;
     (document.activeElement as HTMLElement | null)?.blur();
     this.router.hide();
@@ -223,7 +284,7 @@ export class Game {
     this.mode = null;
     this.paused = false;
     this.prev = this.curr = null;
-    this.provider.stop();
+    this.keyboard.stop();
     this.control.useKeyboard();
     this.hud.show(false);
     this.router.show('menu');
@@ -232,6 +293,8 @@ export class Game {
   private onKeyDown(e: KeyboardEvent): void {
     if (e.code !== 'Escape' || !this.mode) return;
     e.preventDefault();
+    // Only a deliberate Resume leaves the tracking-loss pause.
+    if (this.router.active === 'tracking-pause') return;
     if (this.paused) this.resume();
     else this.pause();
   }
@@ -246,6 +309,8 @@ export class Game {
       return;
     }
     const control = this.provider.sample(performance.now());
+    // Hold the broom while the camera and model start; nothing moves until tracking begins.
+    if (control.status === 'calibrating' || control.status === 'inactive') return;
     const moved = step(this.curr, control, dt, { cruiseSpeed: this.cruiseSpeed() });
     const resolved = resolveMotion(this.curr, moved, this.collision);
     const bounded = applyBounds(resolved, dt);
@@ -273,8 +338,13 @@ export class Game {
       this.rider.pose(pose.position, pose.yaw, pose.pitch, bank, curr.speed, this.paused ? 0 : frameDt);
       this.chase.update(pose, curr.speed, this.paused ? 0 : frameDt, (x, z) => this.collision.groundHeight(x, z));
       this.hud.update({ speed: curr.speed, altitude: curr.position.y - Math.max(0, this.collision.groundHeight(curr.position.x, curr.position.z)), yaw: curr.yaw });
-      this.hud.setWarning(this.warning ? 'Edge of the world – turning back' : '');
-      this.hud.setStatus(this.paused ? ['Paused'] : []);
+      const camera = this.provider === this.webcam;
+      const status = this.webcam.currentStatus;
+      const stale = camera && status === 'stale';
+      this.hud.setWarning(stale ? 'Tracking weak – slowing down' : this.warning ? 'Edge of the world – turning back' : '');
+      const lines = this.paused ? ['Paused'] : [];
+      if (camera) lines.push(`Camera ${status === 'calibrating' ? 'starting…' : status} · ${Math.round(this.webcam.snapshot().confidence * 100)}%`);
+      this.hud.setStatus(lines);
     } else {
       // Slow orbit behind the menu.
       this.rider.root.visible = false;
