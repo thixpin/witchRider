@@ -58,7 +58,7 @@ description: "Task list for WitchRider MVP"
 - [X] T022 Write `tests/unit/storage.test.ts` per contracts/storage.md: unavailable storage → memory store + one-time notice; corrupt JSON or unknown version → defaults + notice; partially invalid → only those fields reset; write failures caught; only keys `witchrider:settings` and `witchrider:best-times` used
 - [X] T023 Implement versioned storage adapter with in-memory fallback and `migrate(fromVersion)` hook in `src/persistence/storage.ts` (depends on T022)
 - [X] T024 [P] Implement page visibility handling (`visibilitychange` hidden and `pagehide` emit `pause` and `release-camera` events) in `src/app/visibility.ts` (FR-019)
-- [ ] T025 [P] Implement read-only test state hook (`window.__witchrider`) enabled only when built with `--mode e2e` and `?test=1`, never in production builds, in `src/app/test-hook.ts`
+- [X] T025 [P] Implement read-only test state hook (`window.__witchrider`) enabled only when built with `--mode e2e` and `?test=1`, never in production builds, in `src/app/test-hook.ts`
 
 **Checkpoint**: Foundation ready; user stories can begin
 
