@@ -44,8 +44,10 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 |---|---|---|
 | 2026-12-05 | GitHub secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (repository and `production` environment) | present (names only checked) |
 | 2026-12-05 | `dig @1.1.1.1 witchrider.thixpin.me` | resolves (Cloudflare zone, proxied); HTTPS certificate valid, HTTP → HTTPS 301; origin 522 until first deploy |
-| 2026-12-05 | `https://witchrider.pages.dev` | HTTP 522 (no deployment yet) |
-| 2026-12-05 | `actionlint .github/workflows/ci.yml` | pass; deploy jobs not yet run on GitHub (unverified) |
+| 2026-12-05 | PR #1 CI run 47493438543 | `verify` pass; `deploy-preview` pass → https://001-witchrider-mvp.witchrider.pages.dev; smoke test vs preview 4/4 pass (local) |
+| 2026-12-05 | Push to `main` (merge `37593bc`), CI run 47493876557 | `deploy-production` uploaded; first smoke run failed: Cloudflare Web Analytics on the `thixpin.me` zone injected `beacon.min.js` (blocked by CSP). Maintainer disabled Web Analytics; job re-run: pass |
+| 2026-12-05 | `BASE_URL=https://witchrider.thixpin.me npm run test:smoke` | 4/4 pass; no analytics beacon in served HTML |
+| 2026-12-05 | GitHub repo settings | default branch `main`; `main` protected (PR + `verify`); `production` environment limited to `main` |
 | 2026-12-05 | `tests/e2e/static-build.spec.ts` (production CSP applied in browser) | pass: CSP enforced, menu and real pose model work |
 
 ## Hardware and performance
