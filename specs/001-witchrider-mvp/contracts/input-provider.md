@@ -24,10 +24,11 @@ type InputError =
 
 1. `sample()` returns values within the ranges in the data model; out-of-range values are clamped, never thrown.
 2. `sample()` never blocks on inference; it returns the most recent processed state, aged by the tracking-status machine.
-3. For `camera`, any `InputError` results in status `error`, the UI offers keyboard immediately, and the game remains playable (SC-002).
-4. `stop()` on the camera provider calls `track.stop()` on every `MediaStreamTrack`, closes the pose landmarker, and clears sample buffers. It is called on: leaving the game, switching to keyboard, `visibilitychange` to hidden, and `pagehide`.
-5. No provider writes to storage, network, or any global other than its own state. Camera frames and landmarks never leave the provider/tracking modules.
-6. `MockProvider` replays a scripted list of `{t, steer, pitch, confidence, reliable}` entries and is the only provider used in unit/integration tests.
+3. Loading the pose model is asynchronous and never blocks the menu or keyboard play; keyboard flight is available while it loads.
+4. For `camera`, any `InputError` results in status `error`, the UI offers keyboard immediately, and the game remains playable (SC-002).
+5. `stop()` on the camera provider calls `track.stop()` on every `MediaStreamTrack`, closes the pose landmarker, and clears sample buffers. It is called on: leaving the game, switching to keyboard, `visibilitychange` to hidden, and `pagehide`. After a hide, the camera is started again only when the player deliberately resumes; status goes `inactive → calibrating`, and reuses the session's calibration profile when it is still in memory (no new wizard); throttle then ramps up as after any resume.
+6. No provider writes to storage, network, or any global other than its own state. Camera frames and landmarks never leave the provider/tracking modules.
+7. `MockProvider` replays a scripted list of `{t, steer, pitch, confidence, reliable}` entries and is the only provider used in unit/integration tests.
 
 ## Keyboard mapping (defaults)
 

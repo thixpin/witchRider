@@ -75,7 +75,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T026 [P] [US1] Write `tests/unit/flight-step.test.ts`: same state after 1 s simulated at 30 and 144 render FPS; pitch ≤ ±35°, bank ≤ 45° with auto-level; boost and brake change speed within limits
 - [ ] T027 [P] [US1] Write `tests/unit/flight-bounds.test.ts`: position stays within 4000 m square and 5–600 m altitude; warning flag within 100 m of an edge; soft turn-back force applied (FR-001)
 - [ ] T028 [P] [US1] Write `tests/unit/collision.test.ts`: swept sphere at max boost speed cannot pass a 1 m thick box; hit multiplies speed by 0.4 and pushes out along normal; 3 hits within 3 s or below terrain triggers respawn at last passed ring (or spawn) facing next ring with 2 s invulnerability (FR-013, FR-014)
-- [ ] T029 [P] [US1] Write `tests/e2e/keyboard-flight.spec.ts`: menu → Play → steer/pitch change heading/altitude → Esc pauses → Resume continues from same state
+- [ ] T029 [P] [US1] Write `tests/e2e/keyboard-flight.spec.ts`: menu → Play → steer/pitch change heading/altitude → Esc pauses → Resume continues from same state; extend with Free Flight and Time Trial cases (start and fly with keyboard only) once US4 and US6 land (constitution II)
 
 ### Implementation for User Story 1
 
@@ -84,8 +84,8 @@ description: "Task list for WitchRider MVP"
 - [ ] T032 [US1] Implement pure `step(state, control, dt)` arcade model (speed-dependent turn rate, bounded pitch, visual bank, auto-level, drag, boost/brake) in `src/flight/step.ts` (depends on T031)
 - [ ] T033 [US1] Implement world bounds, edge warning and soft turn-back in `src/flight/bounds.ts` (FR-001)
 - [ ] T034 [US1] Implement heightfield/box/cylinder colliders and swept-sphere test with substeps in `src/flight/collision.ts` (FR-013)
-- [ ] T035 [US1] Implement hit response and respawn rules in `src/flight/respawn.ts` (FR-014)
-- [ ] T036 [P] [US1] Implement chase camera (damping, look-ahead, adjustable distance, speed FOV, `reducedMotion` flag limiting FOV change to 5° and disabling shake) in `src/flight/chase-camera.ts` (FR-015)
+- [ ] T035 [US1] Implement hit response and respawn rules, with `respawnPoint` = last ring passed in the current run in any mode (else spawn), in `src/flight/respawn.ts` (FR-014)
+- [ ] T036 [P] [US1] Implement chase camera (damping, look-ahead, distance from the `chaseDistance` setting, speed FOV, `reducedMotion` flag limiting FOV change to 5° and disabling shake) in `src/flight/chase-camera.ts` (FR-015)
 - [ ] T037 [P] [US1] Implement procedural rider and broom mesh animated by bank/pitch in `src/flight/rider-model.ts`
 - [ ] T038 [P] [US1] Create a placeholder scene (ground plane, a few box obstacles, lighting) in `src/world/placeholder-scene.ts` (replaced in US4)
 - [ ] T039 [P] [US1] Implement main menu with Play, Free Flight, Race, Time Trial, Settings, Controls, Calibration (unbuilt entries shown disabled) in `src/ui/main-menu.ts` (FR-020)
@@ -108,19 +108,19 @@ description: "Task list for WitchRider MVP"
 - [ ] T043 [P] [US2] Write `tests/unit/pose-mapping.test.ts` with fixtures in `tests/fixtures/poses/`: steer from hip-midpoint→shoulder-midpoint angle normalized by torso length; pitch from wrist height; coordinates always unmirrored; toggling preview mirror never flips steer sign
 - [ ] T044 [P] [US2] Write `tests/unit/filters.test.ts`: outlier rejection of jumps > 0.5 within one sample; One Euro with min cutoff 1.0 Hz, beta 0.02, d-cutoff 1.0 Hz; dead zone 0.08 with 0.02 hysteresis; sensitivity gain; output clamped to [-1, 1] (FR-010)
 - [ ] T045 [P] [US2] Write `tests/unit/reliability.test.ts`: reliable only when mean shoulder+hip visibility ≥ 0.6 and torso length within 50–200% of calibrated length
-- [ ] T046 [P] [US2] Write `tests/unit/calibration.test.ts`: each range must exceed 2× dead zone and stay under the comfort cap, otherwise rejected with a reason (FR-002)
+- [ ] T046 [P] [US2] Write `tests/unit/calibration.test.ts`: each range must exceed 2× dead zone; lean beyond 20° from neutral or hand travel beyond 0.6 × torso length is rejected as too large, with a reason (FR-002, constitution II)
 - [ ] T047 [P] [US2] Write `tests/unit/marker-detector.test.ts` with synthetic `ImageData`: HSV threshold, blob centroid, reject area < 0.1% or > 10% of frame, low confidence when colors overlap (FR-012)
 - [ ] T048 [P] [US2] Write `tests/unit/capabilities.test.ts`: insecure context and missing `getUserMedia`/WebGL2 disable camera options with a reason (FR-019)
-- [ ] T049 [P] [US2] Write `tests/e2e/camera-failure.spec.ts`: permission denied, no camera, device ended mid-flight, and model load failure each show a message and offer keyboard play (FR-002, SC-002)
-- [ ] T050 [P] [US2] Write `tests/e2e/camera-lifecycle.spec.ts`: every `MediaStreamTrack` reaches `readyState === 'ended'` within 1 s of leaving the game, switching to keyboard, and hiding the page (FR-018, SC-006)
-- [ ] T051 [P] [US2] Write `tests/e2e/camera-calibration.spec.ts`: no camera request before consent; wizard completes with stubbed pose sequence; direction check passes in mirrored and unmirrored preview; flight responds to stubbed lean
+- [ ] T049 [P] [US2] Write `tests/e2e/camera-failure.spec.ts`: permission denied, no camera, device ended mid-flight (status goes straight to `error` and the game pauses), and model load failure each show a message and offer keyboard play; with a delayed model stub, keyboard play is available while the model loads (FR-002, SC-002)
+- [ ] T050 [P] [US2] Write `tests/e2e/camera-lifecycle.spec.ts`: every `MediaStreamTrack` reaches `readyState === 'ended'` within 1 s of leaving the game, switching to keyboard, and hiding the page; after the page is shown again the camera stays off until the player deliberately resumes, then restarts (FR-018, FR-019, SC-006)
+- [ ] T051 [P] [US2] Write `tests/e2e/camera-calibration.spec.ts`: no camera request before consent; wizard completes with stubbed pose sequence; direction check passes in mirrored and unmirrored preview; flight responds to stubbed lean; with the debug panel enabled it shows landmarks, raw and filtered values, confidence, status, inference Hz and ms, frame time and latency (FR-011)
 
 ### Implementation for User Story 2
 
 - [ ] T052 [P] [US2] Add `scripts/copy-mediapipe-assets.mjs` (run on `postinstall`) copying the pose landmarker lite model and WASM files into `public/models/`; record their licenses in `docs/licenses.md` (FR-008)
 - [ ] T053 [P] [US2] Implement browser capability and secure-context checks in `src/app/capabilities.ts` (FR-019)
 - [ ] T054 [P] [US2] Implement camera session (`getUserMedia` 640×480 at 30 fps with fallback constraints, device selection, `ended`/`devicechange` → `device-lost`, `stop()` ends all tracks) in `src/input/camera-session.ts` (FR-002, FR-018)
-- [ ] T055 [P] [US2] Implement local pose landmarker loader (`VIDEO` mode, model from `/models/`, failure → `model-load-failed`) in `src/tracking/pose-landmarker.ts`
+- [ ] T055 [P] [US2] Implement local pose landmarker loader (`VIDEO` mode, model from `/models/`, loads asynchronously without blocking menus or keyboard play, failure → `model-load-failed`) in `src/tracking/pose-landmarker.ts`
 - [ ] T056 [US2] Implement inference loop on its own timer, 30 Hz adapting down to 15 Hz, skipping frames while a call is in flight, with optional worker in `src/tracking/inference.worker.ts` and main-thread fallback, in `src/tracking/inference-loop.ts` (research R-02; depends on T055)
 - [ ] T057 [P] [US2] Implement reliability check in `src/tracking/reliability.ts`
 - [ ] T058 [P] [US2] Implement pose-to-control mapping in `src/tracking/pose-mapping.ts`
@@ -132,7 +132,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T064 [US2] Implement calibration wizard (framing guide, neutral + left/right/up/down samples with rejection guidance, mirror toggle, direction check) in `src/ui/calibration-wizard.ts` (FR-002)
 - [ ] T065 [P] [US2] Implement camera error screen mapping each `InputError` code to a message with a keyboard option in `src/ui/camera-error.ts`
 - [ ] T066 [P] [US2] Implement debug panel (landmarks, markers, raw/filtered values, confidence, status, inference Hz and ms, frame time, latency estimate) in `src/tracking/debug-panel.ts` (FR-011)
-- [ ] T067 [US2] Implement control switching that stops the camera when switching to keyboard, leaving the game or on `release-camera`, in `src/app/control-switch.ts` and wire into `src/app/game.ts` (FR-018)
+- [ ] T067 [US2] Implement control switching that stops the camera when switching to keyboard, leaving the game or on `release-camera`, and restarts it only on deliberate resume after the page is shown again, in `src/app/control-switch.ts` and wire into `src/app/game.ts` (FR-018, FR-019)
 
 **Checkpoint**: Camera flight works with fake media; T043–T051 pass; keyboard still works
 
@@ -146,13 +146,13 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 3
 
-- [ ] T068 [P] [US3] Write `tests/unit/tracking-status.test.ts`: every transition in contracts/tracking-status.md at 300 ms, 1.5 s and 500 ms reliable; `lost` never returns to `tracking` without resume (FR-003, SC-002)
+- [ ] T068 [P] [US3] Write `tests/unit/tracking-status.test.ts`: every transition in contracts/tracking-status.md at 300 ms, 1.5 s and 500 ms reliable; each timing met within ± 16.7 ms (one simulation step); device-lost moves any active status straight to `error`; `lost` never returns to `tracking` without resume (FR-003, SC-002)
 - [ ] T069 [P] [US3] Write `tests/unit/stale-samples.test.ts`: samples older than 300 ms at consumption are dropped, never applied (FR-010, SC-002)
-- [ ] T070 [P] [US3] Write `tests/integration/loss-no-acceleration.test.ts` with `MockProvider` → `step()`: speed never increases in `stale`, `lost` or `resumable`; steer/pitch reach 0 within 250 ms; throttle reaches 50% cruise within 500 ms; after resume throttle takes ≥ 1 s to reach cruise (FR-003, SC-002)
+- [ ] T070 [P] [US3] Write `tests/integration/loss-no-acceleration.test.ts` with `MockProvider` → `step()`: speed never increases in `stale`, `lost` or `resumable`; steer/pitch reach 0 within 250 ms and throttle reaches 50% cruise within 500 ms (each ± 16.7 ms); after resume throttle takes ≥ 1 s to reach cruise (FR-003, SC-002)
 
 ### Implementation for User Story 3
 
-- [ ] T071 [US3] Implement the tracking-status state machine in `src/tracking/tracking-status.ts`
+- [ ] T071 [US3] Implement the tracking-status state machine, including device-lost transitions to `error`, in `src/tracking/tracking-status.ts`
 - [ ] T072 [US3] Implement loss effects (steer/pitch ramp, throttle ramp, resume ramp) in `src/tracking/loss-effects.ts` and apply them in `src/input/webcam-provider.ts`
 - [ ] T073 [US3] Enforce "speed never increases while status ∈ {stale, lost, resumable}" in `src/flight/step.ts`
 - [ ] T074 [P] [US3] Implement tracking-loss pause screen (re-framing help, Resume enabled only when `resumable`) in `src/ui/tracking-pause.ts`
@@ -206,7 +206,7 @@ description: "Task list for WitchRider MVP"
 
 - [ ] T091 [P] [US5] Implement ring-crossing detection in `src/gameplay/ring-crossing.ts`
 - [ ] T092 [P] [US5] Implement `RaceState` per data-model.md in `src/gameplay/race-state.ts`
-- [ ] T093 [US5] Implement Race mode (countdown, crossing → next ring, missed-ring flag, respawn at `lastRespawnRing`, finish) in `src/gameplay/race-mode.ts` (depends on T091, T092)
+- [ ] T093 [US5] Implement Race mode (countdown, crossing → next ring, missed-ring flag, update `respawnPoint` on each crossing, finish) in `src/gameplay/race-mode.ts` (depends on T091, T092)
 - [ ] T094 [P] [US5] Implement countdown overlay with `aria-live` in `src/ui/countdown.ts`
 - [ ] T095 [P] [US5] Implement results screen (time, Restart, Menu) in `src/ui/results.ts`
 - [ ] T096 [US5] Add timer, ring progress, next-ring direction and distance, and "Missed ring – turn back" message to `src/ui/hud.ts` (FR-016)
@@ -252,7 +252,7 @@ description: "Task list for WitchRider MVP"
 ### Implementation for User Story 7
 
 - [ ] T106 [US7] Implement settings persistence (load on start, debounced 250 ms write) in `src/persistence/settings-store.ts`
-- [ ] T107 [US7] Implement settings screen (quality, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise preset, reduced motion, master/effects volume, mute, debug panel) applying changes live, in `src/ui/settings-screen.ts` (FR-007)
+- [ ] T107 [US7] Implement settings screen (quality, control mode, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise preset, chase camera distance, reduced motion, debug panel, master/effects volume, mute) applying changes live, in `src/ui/settings-screen.ts` (FR-007)
 - [ ] T108 [P] [US7] Implement Controls screen (keyboard keys, camera gestures, seated safety guidance) in `src/ui/controls-screen.ts` (FR-020)
 - [ ] T109 [P] [US7] Implement speed lines and camera shake honoring reduced motion in `src/flight/effects.ts` (FR-015)
 - [ ] T110 [P] [US7] Implement audio engine (created on first user gesture, master/effects gain, mute) in `src/audio/audio-engine.ts`

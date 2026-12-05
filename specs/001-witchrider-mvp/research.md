@@ -21,6 +21,7 @@ Phase 0 decisions for [plan.md](./plan.md). Each entry: Decision / Rationale / A
   - Steer: angle of the vector from hip midpoint to shoulder midpoint, minus calibrated neutral, divided by calibrated left/right range → [-1, 1].
   - Pitch: wrist-midpoint height (or prop marker centroid when marker confidence ≥ threshold) relative to neutral, normalized by torso length and calibrated up/down range → [-1, 1].
   - Throttle: automatic cruise; settings offer speed presets (Slow / Normal / Fast). Space brake and Shift boost remain keyboard-only.
+  - Comfort cap (constitution II): a calibration sample is rejected if torso lean exceeds 20° from neutral or hand travel exceeds 0.6 × torso length; it must also exceed 2× the dead zone. The wizard asks for a smaller movement when a sample is too large.
   - Mirroring: the preview mirror flag affects only the displayed video; coordinate transforms always use unmirrored image space, with "player's left" defined explicitly and covered by a unit test.
 - **Rationale**: Torso lean and wrist height are the most reliable signals from one frontal camera; spec clarification fixes cruise throttle.
 - **Alternatives**: Depth-based forward lean for throttle (unreliable from monocular camera); prop orientation from markers alone (fails under occlusion).

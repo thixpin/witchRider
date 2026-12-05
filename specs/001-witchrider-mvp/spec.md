@@ -126,21 +126,23 @@ A player flies the same course against their best time, which is kept across rel
 
 ---
 
-### User Story 7 - Settings and accessibility (Priority: P2)
+### User Story 7 - Settings, accessibility and audio (Priority: P2)
 
-A player adjusts graphics, camera, control and audio settings, and uses every menu with the keyboard.
+A player adjusts graphics, camera, control and audio settings, hears flight feedback, and uses every menu with the keyboard.
 
-**Why this priority**: Comfort, performance and accessibility (constitution IV).
+**Why this priority**: Comfort, performance, feedback and accessibility (constitution IV).
 
-**Independent Test**: Using only the keyboard, change each setting, reload, and check it was kept; repeat with corrupt storage and with storage disabled.
+**Independent Test**: Using only the keyboard, change each setting, reload, and check it was kept; repeat with corrupt storage and with storage disabled; fly and check that wind, chime and collision sounds follow volume and mute.
 
 **Acceptance Scenarios**:
 
 1. **Given** any menu, **When** the player uses only Tab, arrow keys, Enter and Esc, **Then** every option is reachable and has a readable label.
-2. **Given** Settings, **When** the player changes graphics quality, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise speed, reduced motion or volume/mute, **Then** the change takes effect and survives a reload.
+2. **Given** Settings, **When** the player changes graphics quality, control mode, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise speed, chase camera distance, reduced motion, debug panel or volume/mute, **Then** the change takes effect and survives a reload.
 3. **Given** stored settings are corrupt, **When** the game loads, **Then** defaults are used, a notice is shown and the game works.
 4. **Given** storage is unavailable, **When** the game loads, **Then** it works for the session and explains that settings and best times will not be kept.
 5. **Given** reduced motion is on, **When** flying, **Then** camera shake and speed lines are off and field-of-view changes stay small.
+6. **Given** the player has interacted with the page, **When** they fly, pass a ring or collide, **Then** wind sound follows speed and a chime or collision sound plays; **Given** no interaction yet, **Then** no audio starts.
+7. **Given** mute or a lower volume, **When** sounds play, **Then** they respect the setting.
 
 ---
 
@@ -176,7 +178,7 @@ In Time Trial, a translucent ghost replays the player's best run.
 
 ### Edge Cases
 
-- Camera permission is revoked or the device is unplugged mid-flight: treated as tracking loss, then error; keyboard is offered.
+- Camera permission is revoked or the device is unplugged mid-flight: tracking goes straight to the error status, the game pauses, and keyboard is offered.
 - The player switches tabs or minimizes the window: the game pauses and the camera turns off; returning requires a deliberate resume (and restarting the camera, if it was in use).
 - Very slow frames or a tab that was in the background: the simulation catches up in limited steps instead of jumping or passing through walls.
 - Very high speed near thin obstacles or rings: crossings and collisions are still detected (no passing through).
@@ -198,15 +200,15 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **FR-004**: The system MUST generate a repeatable world from a seed, with a city, river valley, forest and mountains, a scenic spawn point, visible rings and a guided route. Free Flight MUST have no timer.
 - **FR-005**: Race MUST start after a countdown, count each ring once only when it is passed in order, within its radius and in the right direction, show feedback for a missed ring and require it to be passed, and end with a results screen offering restart.
 - **FR-006**: Time Trial MUST use the race course and keep the best valid time across reloads. A valid time means every ring passed in order, paused time excluded, and no debug or tuning overrides used.
-- **FR-007**: Settings MUST include graphics quality, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise speed, reduced motion, and volume/mute, all usable from the keyboard. The system MUST recover from corrupt or unavailable storage without crashing.
+- **FR-007**: Settings MUST include graphics quality, control mode (keyboard or camera), camera device, preview mirror, sensitivity, dead zone, smoothing, cruise speed, chase camera distance, reduced motion, debug panel on/off, and volume/mute, all usable from the keyboard. The system MUST recover from corrupt or unavailable storage without crashing.
 - **FR-008**: The project MUST build to static files for HTTPS hosting, with all assets (including the tracking model) served locally, and MUST include deployment instructions, asset licenses, automated keyboard and browser tests, and a manual seated camera checklist.
 - **FR-009**: Keyboard and camera MUST produce the same normalized control signal: steer and pitch from -1 to 1, throttle from 0 to 1, boost, brake, confidence, timestamp and tracking status. Flight behavior MUST NOT depend on which source is used.
 - **FR-010**: Camera input MUST be stabilized with outlier rejection, smoothing, a dead zone with hysteresis, and clamping. Smoothing, dead zone and sensitivity MUST be adjustable. Stale frames MUST be dropped, not queued.
 - **FR-011**: An optional debug panel MUST show tracked landmarks, marker positions, raw and filtered values, confidence, tracking status, inference rate and time, frame time, and an estimated latency.
 - **FR-012**: The system MAY use two optional colored markers on the prop to improve pitch input when they are clearly visible, and MUST fall back to wrist position when they are not.
 - **FR-013**: Flight MUST be simulated at a fixed rate with a limit on catch-up steps, so behavior is the same at different frame rates and fast movement cannot pass through obstacles or rings.
-- **FR-014**: A collision MUST slow the broom and push it clear. Repeated collisions, or ending up inside the terrain, MUST respawn the broom at the last ring passed (or at spawn), facing the next ring, with brief protection from further hits. Collisions MUST NOT show injuries.
-- **FR-015**: A chase camera MUST follow the broom smoothly, with an adjustable distance and slight speed-based field-of-view change. Reduced motion MUST turn off camera shake and speed lines and limit field-of-view change.
+- **FR-014**: A collision MUST slow the broom and push it clear. Repeated collisions, or ending up inside the terrain, MUST respawn the broom at the last ring passed in the current run, in any mode including Free Flight (or at spawn if none), facing the next ring, with brief protection from further hits. Collisions MUST NOT show injuries.
+- **FR-015**: A chase camera MUST follow the broom smoothly, with a distance the player can set (FR-007) and slight speed-based field-of-view change. Reduced motion MUST turn off camera shake and speed lines and limit field-of-view change.
 - **FR-016**: The HUD MUST show speed, altitude, heading, the direction and distance to the next ring, the timer (race and trial), ring progress, tracking confidence and status, and a pause indicator, and MUST stay readable at the supported desktop sizes.
 - **FR-017**: Audio MUST include wind that follows speed, a ring chime and a collision sound, with separate volume and mute. Audio MUST start only after a player action.
 - **FR-018**: Camera frames, landmarks and calibration data MUST stay in memory on the device and MUST NOT be stored, uploaded or sent anywhere. The camera MUST turn off when the player leaves the game, switches to keyboard, or hides the page. The game MUST collect no telemetry.
@@ -232,7 +234,7 @@ In Time Trial, a translucent ghost replays the player's best run.
 
 - **SC-001**: An automated keyboard run completes the seeded course with every ring counted exactly once, in order, and no ring skipped or counted twice.
 - **SC-002**: With synthetic input, tracking loss meets FR-003 timings within one simulation step, speed never increases while tracking is stale or lost, stale samples are never applied, and a simulated camera or model failure leaves keyboard play available.
-- **SC-003**: From a clean clone, `npm ci`, lint, typecheck, unit tests, browser tests and the static build all succeed.
+- **SC-003**: From a clean clone, a locked dependency install, lint, type check, unit tests, browser tests and the static build all succeed with the documented commands.
 - **SC-004**: Performance is recorded per tested device and browser: average and 95th-percentile frame time at High and Low quality, against targets of 60 FPS (High, capable desktop) and 30 FPS (Low), plus inference time and rate. Any device or check not run is recorded as "unmeasured". Physical camera checks are recorded separately as passed, failed or unverified.
 - **SC-005**: An automated browser test confirms that, after the page loads, playing with camera control makes no network requests and writes nothing to storage except settings and best times.
 - **SC-006**: An automated browser test confirms the camera is turned off within 1 s of leaving the game, switching to keyboard, or hiding the page.
@@ -247,6 +249,7 @@ Defaults chosen where the input did not specify (details and alternatives in [re
 - When tracking goes stale, speed falls to half of cruise speed over 0.5 s; after resuming, it builds back to cruise over at least 1 s.
 - The world is 4 km × 4 km, with flight allowed between 5 m and 600 m altitude; warnings start 100 m from the edge.
 - A missed ring adds no time penalty; the player must turn back and pass it.
+- A comfortable calibration movement is at most 20° of torso lean from neutral and at most 0.6 × torso length of hand travel up or down; larger samples are rejected.
 - Calibration is not stored; the player recalibrates each session because it is derived from their body.
 - Boost and brake are keyboard only during camera play.
 - All art, models and sounds are original or procedural; any third-party asset (such as the tracking model) is documented with its license.

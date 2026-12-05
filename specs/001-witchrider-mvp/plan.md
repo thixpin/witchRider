@@ -104,12 +104,15 @@ src/
 ├── persistence/  # storage adapter, schema, migration, memory fallback
 ├── ui/           # menus, calibration wizard, HUD, settings, pause, results, a11y helpers
 └── audio/        # wind, chime, collision, volume/mute (starts on user gesture)
+scripts/
+└── copy-mediapipe-assets.mjs   # postinstall: model + WASM into public/models
 public/
 └── models/       # pose_landmarker model + MediaPipe WASM (local, licensed)
 tests/
 ├── unit/         # filters, calibration, mirroring, status machine, flight, collision, rings, storage
 ├── integration/  # provider → sim → race with MockProvider and fixtures
 ├── fixtures/     # synthetic landmark/marker sequences (no real recordings)
+├── support/      # test helpers, e.g. course autopilot
 └── e2e/          # Playwright: menus, keyboard race, pause/resume, denied camera, model failure, settings, no-egress
 docs/
 ├── architecture.md
