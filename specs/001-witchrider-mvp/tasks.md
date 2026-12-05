@@ -312,8 +312,8 @@ description: "Task list for WitchRider MVP"
 
 ## Phase 12: Polish & Cross-Cutting Concerns
 
-- [ ] T135 Profile render and inference with the debug panel on available hardware; optimize only measured hotspots (instancing, chunk culling, allocation removal) in affected `src/world/` and `src/tracking/` files (constitution IV)
-- [ ] T136 Record measured results, or "unmeasured", in `docs/performance.md` for High and Low quality (SC-004)
+- [X] T135 Profile render and inference with the debug panel on available hardware; optimize only measured hotspots (instancing, chunk culling, allocation removal) in affected `src/world/` and `src/tracking/` files (constitution IV)
+- [X] T136 Record measured results, or "unmeasured", in `docs/performance.md` for High and Low quality (SC-004)
 - [ ] T137 Run the manual camera checklist where a webcam is available; record each item as passed, failed or unverified in `docs/manual-camera-checklist.md` (SC-004)
 - [X] T138 Run every scenario in `specs/001-witchrider-mvp/quickstart.md` and fix regressions
 - [ ] T139 Complete `docs/traceability.md` (every FR/SC → tasks → tests) and `docs/implementation-status.md` (done, outstanding, known limitations) (FR-022)

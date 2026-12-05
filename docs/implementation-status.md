@@ -81,6 +81,8 @@ Performance (SC-013), measured 2026-12-05 on the maintainer's Apple M5 (Chromium
 | Loaded chunks / geometries | plateau at 41 chunks, ~635 geometries (far chunks are evicted) |
 | Map size | 169 chunks 1,951 KiB + manifest 73 KiB ≈ 1.98 MiB raw, ~634 KiB gzipped |
 
+High and Low quality, measured the same way: see [performance.md](performance.md). All three qualities hold 60 FPS with no frame over 18.8 ms; High uses 366–405 draw calls because of its shadow pass.
+
 The e2e browser uses software rendering (SwiftShader) and draws the city at 3–5 FPS; e2e builds let the fixed-step simulation catch up by up to 30 steps per frame (production keeps 5), and the camera specs start at Low quality so tracking timings hold.
 
 ## Known limitations
