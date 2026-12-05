@@ -304,9 +304,9 @@ description: "Task list for WitchRider MVP"
 
 **Independent Test**: Finish two time trials; the second shows a ghost following the first run's path.
 
-- [ ] T132 [P] [US9] Write `tests/unit/ghost.test.ts`: recorder samples only position/orientation at a fixed rate; playback interpolates; no camera data in the record (FR-021)
-- [ ] T133 [US9] Implement ghost recorder and playback in `src/gameplay/ghost.ts` and store the path with the best time in `src/persistence/best-times.ts`
-- [ ] T134 [US9] Render translucent ghost rider in `src/world/ghost-model.ts` and enable it in Time Trial
+- [X] T132 [P] [US9] Write `tests/unit/ghost.test.ts`: recorder samples only position/orientation at a fixed rate; playback interpolates; no camera data in the record (FR-021)
+- [X] T133 [US9] Implement ghost recorder and playback in `src/gameplay/ghost.ts` and store the path with the best time in `src/persistence/best-times.ts`
+- [X] T134 [US9] Render translucent ghost rider in `src/world/ghost-model.ts` and enable it in Time Trial
 
 ---
 

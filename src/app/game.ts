@@ -38,6 +38,8 @@ import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
 import { FreeFlight, bearingArrow, ringGuidance } from '../gameplay/free-flight';
 import { RaceMode } from '../gameplay/race-mode';
 import { TimeTrial } from '../gameplay/time-trial';
+import { GhostPlayback, GhostRecorder } from '../gameplay/ghost';
+import { GhostModel } from '../world/ghost-model';
 import type { Course } from '../world/course';
 import { buildWorld, generateWorldLayout, type BuiltWorld, type WorldLayout } from '../world/world';
 import { browserCapabilities } from './capabilities';
@@ -78,6 +80,11 @@ export class Game {
   private readonly course: Course;
   private free: FreeFlight | null = null;
   private race: RaceMode | null = null;
+  /** Time Trial ghost (FR-021): this run's recording and the replay of the stored best run. */
+  private ghostRecorder: GhostRecorder | null = null;
+  private ghostPlayback: GhostPlayback | null = null;
+  private ghostModel: GhostModel | null = null;
+  private ghostTime = 0;
   private readonly collision: CollisionWorld;
   private readonly city: CityStream;
   /** The simulation is waiting for map chunks around the broom (FR-033 hold rule). */
@@ -420,6 +427,7 @@ export class Game {
     const { spawn, rings } = this.course;
     this.free = mode === 'free' ? new FreeFlight(rings) : null;
     this.race = mode === 'race' ? new RaceMode('race', rings) : mode === 'trial' ? new TimeTrial(rings) : null;
+    this.setupGhost(mode === 'trial');
     this.world.rings.setNext(0);
     // Ring Hunt shows its own rings; gems count in Free Flight and Ring Hunt (FR-038).
     this.world.rings.group.visible = mode !== 'hunt';
@@ -484,6 +492,7 @@ export class Game {
   private toMenu(): void {
     this.mode = null;
     this.race = null;
+    this.setupGhost(false);
     this.free = null;
     this.hunt = null;
     this.gems = null;
@@ -544,6 +553,7 @@ export class Game {
       this.race.tick(dt * 1000);
       // The broom waits at the start during the countdown.
       if (this.race.state.phase !== 'running') return;
+      if (this.ghostRecorder && !this.ghostRecorder.started) this.ghostRecorder.start(this.curr);
     }
     if (this.hunt) {
       if (this.hunt.phase === 'finished') return;
@@ -559,6 +569,7 @@ export class Game {
     if (resolved.recentHits.length > 0 && resolved.recentHits[resolved.recentHits.length - 1] === resolved.time) this.audio.collision();
     this.prev = this.curr;
     this.curr = bounded.state;
+    this.ghostRecorder?.tick(dt, this.curr);
     if (this.race) this.onRaceEvents();
     if (this.hunt) this.onHuntEvents();
     if (this.gems) this.onGems();
@@ -632,7 +643,7 @@ export class Game {
     this.syncPip();
     const notes = [`All ${race.rings.length} rings passed in order.`];
     if (race instanceof TimeTrial) {
-      const isBest = this.bestTimes.record(this.course.id, race.state, new Date());
+      const isBest = this.bestTimes.record(this.course.id, race.state, new Date(), this.ghostRecorder?.path());
       const best = this.bestTimes.get(this.course.id);
       if (!race.state.valid) notes.push('Not saved as a best time: the debug panel was on during this run.');
       if (isBest) notes.push('New personal best!');
@@ -650,6 +661,7 @@ export class Game {
     if (this.gems) this.gemMeshes.sync(this.city.gems(), (id) => this.gems?.isCollected(id) ?? false);
     this.gemMeshes.update(this.paused ? 0 : frameDt, performance.now() / 1000);
     this.syncPip();
+    this.drawGhost(alpha, frameDt);
     const { prev, curr } = this;
     if (prev && curr) {
       const a = this.paused ? 1 : alpha;
@@ -734,6 +746,32 @@ export class Game {
     this.renderer.render(this.scene, this.chase.camera);
   }
 
+  /** Time Trial only: record every run, and replay the stored best run's ghost when there is one. */
+  private setupGhost(trial: boolean): void {
+    this.ghostRecorder = trial ? new GhostRecorder() : null;
+    const path = trial ? this.bestTimes.get(this.course.id)?.ghost : undefined;
+    this.ghostPlayback = path ? new GhostPlayback(path) : null;
+    this.ghostTime = 0;
+    if (this.ghostPlayback && !this.ghostModel) {
+      this.ghostModel = new GhostModel();
+      this.scene.add(this.ghostModel.root);
+    } else if (!this.ghostPlayback && this.ghostModel) {
+      this.ghostModel.dispose();
+      this.ghostModel = null;
+    }
+    if (this.ghostModel) this.ghostModel.root.visible = false;
+  }
+
+  /** The ghost follows the race timer, so paused time is excluded; drawn at the same moment as the interpolated rider. */
+  private drawGhost(alpha: number, frameDt: number): void {
+    const { ghostModel: model, ghostPlayback: play, race } = this;
+    if (!model || !play || !race) return;
+    const moving = race.state.phase === 'running' && !this.paused;
+    this.ghostTime = Math.max(0, race.state.elapsedMs / 1000 - (moving ? (1 - alpha) * SIM.dt : 0));
+    model.root.visible = true;
+    model.pose(play.at(this.ghostTime), moving ? frameDt : 0);
+  }
+
   private targetRing(): { center: Vec3; normal: Vec3 } | null {
     const ring = this.hunt ? this.hunt.active : this.race ? this.race.target : this.free?.next != null ? this.course.rings[this.free.next] : null;
     return ring ? { center: ring.center, normal: ring.normal } : null;
@@ -796,6 +834,7 @@ export class Game {
       cruiseTarget: this.cruiseTarget,
       audio: this.audio.snapshot(),
       flight: c ? { position: c.position, yaw: c.yaw, pitch: c.pitch, speed: c.speed } : null,
+      ghost: this.ghostPlayback && this.ghostModel ? { visible: this.ghostModel.root.visible, t: this.ghostTime } : null,
     };
   }
 }

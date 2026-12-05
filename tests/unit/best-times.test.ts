@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BestTimes, validateBestTimes } from '../../src/persistence/best-times';
 import { STORAGE_KEYS, VersionedStorage, type KeyValueStore } from '../../src/persistence/storage';
 import { COUNTDOWN_MS, RaceState } from '../../src/gameplay/race-state';
+import type { GhostPath } from '../../src/gameplay/ghost';
 
 class MapStore implements KeyValueStore {
   map = new Map<string, string>();
@@ -78,5 +79,34 @@ describe('BestTimes (FR-006)', () => {
       validateBestTimes({ a: { timeMs: 1000, achievedAt: at.toISOString() }, b: { timeMs: -5, achievedAt: 'x' }, c: 'nope', d: { timeMs: 2000 } }),
     ).toEqual({ a: { timeMs: 1000, achievedAt: at.toISOString() } });
     expect(validateBestTimes(null)).toEqual({});
+  });
+
+  const ghostA: GhostPath = { rateHz: 10, samples: [0, 5000, 0, 0, 0, 0, 0, 5000, -300, 0, 0, 0] };
+  const ghostB: GhostPath = { rateHz: 10, samples: [100, 5000, 0, 0, 0, 0] };
+
+  it('stores the ghost of a new best and replaces it only with a new valid best (FR-021)', () => {
+    const { store, best } = setup();
+    expect(best.record(COURSE, finishedRun(30_000), at, ghostA)).toBe(true);
+    expect(best.get(COURSE)?.ghost).toEqual(ghostA);
+    expect(best.record(COURSE, finishedRun(31_000), at, ghostB)).toBe(false);
+    expect(best.record(COURSE, finishedRun(10_000, { valid: false }), at, ghostB)).toBe(false);
+    expect(best.get(COURSE)?.ghost).toEqual(ghostA);
+    expect(best.record(COURSE, finishedRun(29_000), at, ghostB)).toBe(true);
+    const reloaded = new BestTimes(new VersionedStorage(() => store, () => undefined));
+    expect(reloaded.get(COURSE)).toEqual({ timeMs: 29_000, achievedAt: at.toISOString(), ghost: ghostB });
+    // A new best without a ghost drops the old one, which belonged to the slower run.
+    best.record(COURSE, finishedRun(28_000), at);
+    expect(best.get(COURSE)).toEqual({ timeMs: 28_000, achievedAt: at.toISOString() });
+  });
+
+  it('loads stored best times saved before ghosts existed, and drops only a malformed ghost', () => {
+    const { store } = setup();
+    store.setItem(
+      STORAGE_KEYS.bestTimes,
+      JSON.stringify({ version: 1, data: { [COURSE]: { timeMs: 25_000, achievedAt: at.toISOString() }, b: { timeMs: 9000, achievedAt: at.toISOString(), ghost: { rateHz: 10, samples: [1, 2] } } } }),
+    );
+    const best = new BestTimes(new VersionedStorage(() => store, () => undefined));
+    expect(best.get(COURSE)).toEqual({ timeMs: 25_000, achievedAt: at.toISOString() });
+    expect(best.get('b')).toEqual({ timeMs: 9000, achievedAt: at.toISOString() });
   });
 });

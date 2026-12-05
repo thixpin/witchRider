@@ -24,7 +24,7 @@ Requirement → tasks → tests. Seeded from `specs/001-witchrider-mvp/tasks.md`
 | FR-018 | Camera frames, landmarks and calibration data MUST stay in memory on the device and MUST N | T051, T055, T063, T068, T106, T118 | tests/e2e/camera-lifecycle.spec.ts, tests/e2e/privacy.spec.ts, tests/e2e/settings.spec.ts | partial: camera lifecycle tested; privacy.spec.ts (T118) pending |
 | FR-019 | The game MUST pause when the page is hidden, and MUST explain and disable camera options w | T024, T049, T051, T054, T068 | tests/e2e/camera-lifecycle.spec.ts, tests/unit/capabilities.test.ts | done |
 | FR-020 | The main menu MUST offer Play, Free Flight, Race, Time Trial, Settings, Controls and Calib | T040, T065, T096, T107, T111, T112 | tests/e2e/keyboard-a11y.spec.ts | done |
-| FR-021 | Time Trial MAY show a ghost of the best run, recorded from game state only. | T132 | tests/unit/ghost.test.ts | planned |
+| FR-021 | Time Trial MAY show a ghost of the best run, recorded from game state only. | T132, T133, T134 | tests/unit/ghost.test.ts, tests/unit/best-times.test.ts, tests/e2e/time-trial-keyboard.spec.ts | done |
 | FR-023 | Every push and pull request MUST run install, lint, type check, unit tests, browser tests, | T010, T122, T124, T131 | — | partial: CI runs all checks; clean-clone check T130 pending |
 | FR-024 | The production site MUST be served only over HTTPS with a certificate managed by Cloudflar | T119, T120, T121, T125 | tests/e2e/static-build.spec.ts, tests/smoke/deployed.spec.ts | done |
 | FR-025 | Hosting and CI/CD MUST cost $0 per month: Cloudflare Pages Free plan with no paid add-ons, | T123, T125, T131 | — | partial: Free plan in use; cost record T123/T131 pending |

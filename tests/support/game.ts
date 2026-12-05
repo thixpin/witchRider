@@ -54,6 +54,8 @@ export interface GameSnapshot {
   } | null;
   /** Secret gems in Free Flight and Ring Hunt (FR-038). */
   gems: { collected: number; total: number; visible: number } | null;
+  /** Time Trial ghost of the stored best run (FR-021); null when none is shown. `t` is its replay time in s. */
+  ghost: { visible: boolean; t: number } | null;
   /** Race or Time Trial run; null in other modes. */
   race: { phase: string; nextRing: number; missedRing: boolean; elapsedMs: number; valid: boolean; countdownMs: number } | null;
 }
