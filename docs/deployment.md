@@ -41,3 +41,15 @@ These are owner actions; CI never creates or changes the project, domain or DNS.
 ## Status
 
 See `docs/implementation-status.md` for what has actually been deployed and verified.
+
+## Monitoring visitors (no telemetry)
+
+The site ships no analytics script, cookies or beacon (constitution: privacy; Cloudflare Web Analytics stays disabled).
+Approximate daily and weekly visitors come from Cloudflare's server-side traffic counts, which need no code:
+
+1. Cloudflare dashboard → zone `thixpin.me` → **Analytics & Logs → Traffic** (HTTP traffic).
+2. Filter **Host equals `witchrider.thixpin.me`**.
+3. Set the time range to **Previous 24 hours** (daily) or **Previous 7 days** (weekly) and read **Unique visitors**.
+
+Limits: unique visitors are counted by IP address, so they are approximate; there is no live "current players" view.
+The Pages project's own metrics show requests per deployment only.
