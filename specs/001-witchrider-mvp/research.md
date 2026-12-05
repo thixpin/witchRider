@@ -20,7 +20,7 @@ Phase 0 decisions for [plan.md](./plan.md). Each entry: Decision / Rationale / A
 - **Decision**:
   - Steer: angle of the vector from hip midpoint to shoulder midpoint, minus calibrated neutral, divided by calibrated left/right range → [-1, 1].
   - Pitch: wrist-midpoint height (or prop marker centroid when marker confidence ≥ threshold) relative to neutral, normalized by torso length and calibrated up/down range → [-1, 1].
-  - Throttle: automatic cruise; settings offer speed presets (Slow / Normal / Fast). Space brake and Shift boost remain keyboard-only.
+  - Throttle: automatic cruise; settings offer a cruise speed preset (Slow / Normal / Fast). Space brake and Shift boost remain keyboard-only.
   - Comfort cap (constitution II): a calibration sample is rejected if torso lean exceeds 20° from neutral or hand travel exceeds 0.6 × torso length; it must also exceed 2× the dead zone. The wizard asks for a smaller movement when a sample is too large.
   - Mirroring: the preview mirror flag affects only the displayed video; coordinate transforms always use unmirrored image space, with "player's left" defined explicitly and covered by a unit test.
 - **Rationale**: Torso lean and wrist height are the most reliable signals from one frontal camera; spec clarification fixes cruise throttle.
@@ -62,7 +62,7 @@ Phase 0 decisions for [plan.md](./plan.md). Each entry: Decision / Rationale / A
 
 ## R-09 Rendering and quality presets
 
-- **Decision**: WebGL2 `WebGLRenderer`. Presets Low / Medium / High control DPR cap (1.0 / 1.5 / 2.0), shadow on/off, draw distance, vegetation density and fog. Buildings and trees use `InstancedMesh`; terrain in chunks with 2 LOD levels; frustum culling default. Reduced motion disables camera shake, speed lines and FOV change > 5°.
+- **Decision**: WebGL2 `WebGLRenderer`. Presets Low / Medium / High control DPR cap (1.0 / 1.5 / 2.0), shadow on/off, draw distance, vegetation density and fog. Buildings and trees use `InstancedMesh`; terrain in chunks with 2 LOD levels; frustum culling default. Speed-based FOV change is at most 15° above the base FOV. Reduced motion disables camera shake and speed lines and limits FOV change to 5°.
 - **Rationale**: Principle IV; measure before adding more optimization.
 - **Alternatives**: WebGPU (optional, not a baseline dependency).
 
