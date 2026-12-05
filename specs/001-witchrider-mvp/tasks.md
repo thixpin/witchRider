@@ -347,7 +347,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T155 Implement `src/world/yangon-map.ts` (pure: types, validation, chunk → colliders, landmark colliders, ring sizing) (depends on T150, T153)
 - [ ] T156 [P] Write `tests/unit/map-streamer.test.ts`: required 3 × 3 set, prefetch ahead along heading, eviction distance, load order, hold rule (FR-033)
 - [ ] T157 Implement `src/world/map-streamer.ts` (pure scheduling) (depends on T156)
-- [ ] T158 [P] Write `tests/unit/map-cache.test.ts` with fake Cache Storage and fetch: matching hash → no request; changed or new hash → fetch, verify, store; mismatch → not stored; prune removed chunks; no Cache Storage → plain fetch (FR-034, SC-011)
+- [X] T158 [P] Write `tests/unit/map-cache.test.ts` with fake Cache Storage and fetch: matching hash → no request; changed or new hash → fetch, verify, store; mismatch → not stored; prune removed chunks; no Cache Storage → plain fetch (FR-034, SC-011)
 - [ ] T159 Implement `src/persistence/map-cache.ts` (depends on T158)
 - [ ] T160 Rebuild the world: 12 km bounds, flat map area, outskirts forest / river valley / mountains, water, chunk meshes with instanced styled buildings and canvas facade textures (`src/world/city-chunks.ts`, `src/world/facades.ts`), landmark geometry (`src/world/landmarks.ts`); update world-seed and bounds tests (FR-004, FR-032, FR-035, FR-039, FR-040)
 - [ ] T161 Wire streaming into `src/app/game.ts`: start above the central chunk, prefetch and evict, hold with "Loading map" until required chunks are ready, race course and course id from the manifest, passed rings vanish in every mode, landmark name in the HUD; update e2e helpers and existing e2e tests (FR-033, FR-037, FR-040)
