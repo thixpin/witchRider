@@ -54,7 +54,7 @@ description: "Task list for WitchRider MVP"
 - [X] T018 Implement fixed-step accumulator loop with render interpolation in `src/app/game-loop.ts` (FR-013; depends on T017)
 - [X] T019 [P] Implement WebGL2 renderer setup, resize, DPR cap from quality preset, and `dispose()` of geometries/materials/textures in `src/app/renderer.ts`
 - [X] T020 [P] Implement screen router with focus management and a shared `aria-live` announcer in `src/app/screens.ts` and `src/ui/a11y.ts`
-- [ ] T021 [P] Define `Settings` type, defaults and per-field range validation (invalid fields reset individually) in `src/persistence/settings-schema.ts` per data-model.md
+- [X] T021 [P] Define `Settings` type, defaults and per-field range validation (invalid fields reset individually) in `src/persistence/settings-schema.ts` per data-model.md
 - [ ] T022 Write `tests/unit/storage.test.ts` per contracts/storage.md: unavailable storage → memory store + one-time notice; corrupt JSON or unknown version → defaults + notice; partially invalid → only those fields reset; write failures caught; only keys `witchrider:settings` and `witchrider:best-times` used
 - [ ] T023 Implement versioned storage adapter with in-memory fallback and `migrate(fromVersion)` hook in `src/persistence/storage.ts` (depends on T022)
 - [ ] T024 [P] Implement page visibility handling (`visibilitychange` hidden and `pagehide` emit `pause` and `release-camera` events) in `src/app/visibility.ts` (FR-019)
