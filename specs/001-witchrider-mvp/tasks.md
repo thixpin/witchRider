@@ -129,7 +129,7 @@ description: "Task list for WitchRider MVP"
 - [X] T061 [P] [US2] Implement optional two-color marker detector in `src/tracking/marker-detector.ts` (FR-012)
 - [X] T062 [P] [US2] Implement calibration profile capture and validation (memory only, never stored) in `src/tracking/calibration.ts`
 - [X] T063 [US2] Implement `WebcamProvider` composing T055–T062; non-blocking `sample()`; throttle from the cruise speed preset; boost/brake from keyboard; `stop()` closes landmarker and clears buffers, in `src/input/webcam-provider.ts` (FR-009, FR-018)
-- [ ] T064 [P] [US2] Implement consent screen explaining camera use and on-device processing in `src/ui/consent-screen.ts` (FR-002)
+- [X] T064 [P] [US2] Implement consent screen explaining camera use and on-device processing in `src/ui/consent-screen.ts` (FR-002)
 - [ ] T065 [US2] Implement calibration wizard (framing guide, neutral + left/right/up/down samples with rejection guidance, mirror toggle, direction check) in `src/ui/calibration-wizard.ts`, and enable the Calibration entry in `src/ui/main-menu.ts` (FR-002, FR-020)
 - [ ] T066 [P] [US2] Implement camera error screen mapping each `InputError` code to a message with a keyboard option in `src/ui/camera-error.ts`
 - [ ] T067 [P] [US2] Implement debug panel (landmarks, markers, raw/filtered values, confidence, status, inference Hz and ms, frame time, latency estimate) in `src/tracking/debug-panel.ts` (FR-011)
