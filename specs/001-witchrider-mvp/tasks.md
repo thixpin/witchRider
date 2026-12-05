@@ -203,7 +203,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T090 [P] [US5] Write `tests/unit/ring-crossing.test.ts`: segment `prevPos → pos` crossing the next ring's plane inside its radius in the normal direction counts once; outside radius or reaching a later ring first sets `missedRing`; later rings never count until the missed ring is passed (FR-005, SC-001)
 - [ ] T091 [P] [US5] Write `tests/unit/race-state.test.ts`: `countdown → running ⇄ paused → finished`; timer starts at countdown end; paused time excluded; restart returns to `countdown`
 - [ ] T092 [P] [US5] Write `tests/integration/course-run.test.ts`: an autopilot in `tests/support/autopilot.ts` producing keyboard `ControlState` completes the seeded course with every ring counted exactly once, in order (SC-001)
-- [ ] T093 [P] [US5] Write `tests/e2e/race-keyboard.spec.ts`: Race → countdown → autopilot key presses complete the course → results screen → Restart (SC-001)
+- [ ] T093 [P] [US5] Write `tests/e2e/race-keyboard.spec.ts`: Race → countdown → autopilot key presses complete the course → results screen → Restart (SC-001). Software-rendered CI cannot fly the full ~7 km route in reasonable time, so e2e uses `?test=1&rings=3` (e2e builds only, own course id) and T092 proves the full seeded course
 
 ### Implementation for User Story 5
 
@@ -228,12 +228,12 @@ description: "Task list for WitchRider MVP"
 
 - [ ] T100 [P] [US6] Write `tests/unit/best-times.test.ts`: only valid runs (all rings in order, paused time excluded, no debug/tuning overrides) that beat the stored time are written (FR-006)
 - [ ] T101 [P] [US6] Write `tests/e2e/persistence.spec.ts`: best time survives reload; corrupt `witchrider:best-times` value recovers with defaults and a notice (FR-006, FR-007)
-- [ ] T102 [P] [US6] Write `tests/e2e/time-trial-keyboard.spec.ts`: Time Trial starts from the menu and the keyboard autopilot from `tests/support/autopilot.ts` completes it with keyboard only; results show the time and personal best (FR-006, constitution II)
+- [ ] T102 [P] [US6] Write `tests/e2e/time-trial-keyboard.spec.ts`: Time Trial starts from the menu and the keyboard autopilot from `tests/support/autopilot.ts` completes it with keyboard only (short e2e course, see T093); results show the time and personal best (FR-006, constitution II)
 
 ### Implementation for User Story 6
 
 - [ ] T103 [US6] Implement best-times read/write on the storage adapter in `src/persistence/best-times.ts`
-- [ ] T104 [US6] Implement Time Trial mode reusing Race mode with a `valid` flag cleared by debug/tuning overrides in `src/gameplay/time-trial.ts`
+- [ ] T104 [US6] Implement Time Trial mode reusing Race mode with a `valid` flag cleared by debug/tuning overrides in `src/gameplay/time-trial.ts`. The MVP's only override is the debug panel: showing it at any time during a run clears `valid`; there are no tuning overrides
 - [ ] T105 [US6] Show personal best on mode select and results, and enable Time Trial in `src/ui/main-menu.ts` and `src/ui/results.ts`
 
 **Checkpoint**: Time trial with persistent best; T100–T102 pass
