@@ -363,7 +363,7 @@ description: "Task list for WitchRider MVP"
 - [X] T172 Bake: extend the query (parks, trees, shop/amenity nodes), archetypes and heights, street names, township outlines, trees/lamps/signboards with clearances, People's Park spawn facing Shwedagon and course from it; rebake; tests in `tests/unit/yangon-map.test.ts` and `tests/unit/map-spots.test.ts` (FR-041, FR-042, FR-044, FR-046)
 - [X] T173 `buildingTiers` (pure) used by `chunkColliders` and `buildChunk`; trees and props rendered instanced; tests in `tests/unit/city-chunks.test.ts` (FR-042, FR-044)
 - [X] T174 [P] Shwedagon stupa geometry and enclosing colliders (`src/world/stupa.ts`, `src/world/landmarks.ts`), tests in `tests/unit/stupa.test.ts` (FR-043)
-- [ ] T175 [P] Traffic and pedestrians (`src/world/traffic.ts`), instanced, ≤ 4 draw calls, tests in `tests/unit/traffic.test.ts` (FR-045)
+- [X] T175 [P] Traffic and pedestrians (`src/world/traffic.ts`), instanced, ≤ 4 draw calls, tests in `tests/unit/traffic.test.ts` (FR-045)
 - [ ] T176 HUD township and nearest street; streaming prefetch along the start heading; e2e checks in `tests/e2e/ring-hunt.spec.ts` (FR-041, FR-046)
 - [ ] T177 Measure FPS, draw calls, heap and map size (SC-013) and record them in `docs/implementation-status.md`
 - [ ] T167 Record FR-031 – FR-046, SC-011 – SC-013 in `docs/traceability.md` and `docs/implementation-status.md`, the bake command in `quickstart.md`, and run lint, typecheck, unit, e2e, build and Pages limits
