@@ -20,6 +20,8 @@ import { createCameraErrorScreen, type CameraErrorScreen } from '../ui/camera-er
 import { CameraPip, nextPreviewCorner, previewCornerLabel, shouldShowPip } from '../ui/camera-pip';
 import { createConsentScreen } from '../ui/consent-screen';
 import { Countdown } from '../ui/countdown';
+import { SpeedLines } from '../ui/speed-lines';
+import { fovFor, speedLineIntensity } from '../flight/effects';
 import { createDebugPanel } from '../ui/debug-panel';
 import { announce } from '../ui/a11y';
 import { Hud } from '../ui/hud';
@@ -70,6 +72,7 @@ export class Game {
   private readonly pauseMenu: PauseMenu;
   private readonly hud = new Hud();
   private readonly countdown = new Countdown();
+  private readonly speedLines = new SpeedLines();
   private readonly loop: GameLoop;
   private readonly webcam: WebcamProvider;
   private readonly control: ControlSwitch;
@@ -100,7 +103,7 @@ export class Game {
     this.chase.setDistance(this.settings.chaseDistance);
     this.chase.reducedMotion = this.settings.reducedMotion;
 
-    overlay.append(this.hud.element, this.pip.element, this.countdown.element);
+    overlay.append(this.speedLines.element, this.hud.element, this.pip.element, this.countdown.element);
     this.router = new ScreenRouter(overlay);
     this.menu = createMainMenu((item) => this.onMenu(item));
     this.pauseMenu = createPauseMenu({
@@ -470,6 +473,7 @@ export class Game {
       this.rider.root.visible = true;
       this.rider.pose(pose.position, pose.yaw, pose.pitch, bank, curr.speed, this.paused ? 0 : frameDt);
       this.chase.update(pose, curr.speed, this.paused ? 0 : frameDt, (x, z) => this.collision.groundHeight(x, z));
+      this.speedLines.set(this.paused ? 0 : speedLineIntensity(curr.speed, this.settings.reducedMotion));
       this.hud.update({ speed: curr.speed, altitude: curr.position.y - Math.max(0, this.collision.groundHeight(curr.position.x, curr.position.z)), yaw: curr.yaw });
       const camera = this.provider === this.webcam;
       const status = this.webcam.currentStatus;
@@ -489,6 +493,7 @@ export class Game {
     } else {
       // Slow orbit behind the menu.
       this.rider.root.visible = false;
+      this.speedLines.set(0);
       const t = this.menuTime * 0.05;
       const cam = this.chase.camera;
       // Slow orbit around the city skyline.
@@ -535,6 +540,14 @@ export class Game {
         mirror: this.settings.mirrorPreview,
       },
       warning: this.warning,
+      view: {
+        quality: this.renderer.qualityLevel,
+        fov: c ? fovFor(c.speed, this.settings.reducedMotion) : this.chase.camera.fov,
+        chaseDistance: this.chase.distance,
+        reducedMotion: this.settings.reducedMotion,
+        speedLines: this.speedLines.intensity,
+      },
+      controlMode: this.settings.controlMode,
       flight: c ? { position: c.position, yaw: c.yaw, pitch: c.pitch, speed: c.speed } : null,
     };
   }

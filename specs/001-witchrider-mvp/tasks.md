@@ -258,7 +258,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T110 [US7] Implement settings persistence (load on start, debounced 250 ms write) in `src/persistence/settings-store.ts`
 - [ ] T111 [US7] Implement settings screen (quality, control mode, camera device, preview mirror, camera preview corner, sensitivity, dead zone, smoothing, cruise speed preset (Slow/Normal/Fast), chase camera distance, reduced motion, debug panel, master/effects volume, mute) applying changes live and routing camera activation through the T068 consent gate, in `src/ui/settings-screen.ts`, and enable the Settings entry in `src/ui/main-menu.ts` (FR-007, FR-020)
 - [ ] T112 [P] [US7] Implement Controls screen (keyboard keys, camera gestures, seated safety guidance) in `src/ui/controls-screen.ts`, and enable the Controls entry in `src/ui/main-menu.ts` (FR-020)
-- [ ] T113 [P] [US7] Implement speed lines and camera shake honoring reduced motion in `src/flight/effects.ts` (FR-015)
+- [X] T113 [P] [US7] Implement speed lines and camera shake honoring reduced motion in `src/flight/effects.ts` (FR-015)
 - [ ] T114 [P] [US7] Implement audio engine (created on first user gesture, master/effects gain, mute) in `src/audio/audio-engine.ts`
 - [ ] T115 [P] [US7] Implement procedural wind following speed in `src/audio/wind.ts` and synthesized ring chime and collision sound in `src/audio/sfx.ts` (FR-017)
 - [ ] T116 [US7] Show storage notices (corrupt or unavailable) via the announcer in `src/ui/notices.ts`

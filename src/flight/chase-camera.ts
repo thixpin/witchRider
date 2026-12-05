@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CAMERA, FLIGHT } from '../config/tuning';
+import { CAMERA } from '../config/tuning';
+import { fovFor, shakeFor } from './effects';
 import type { ChaseDistance } from '../persistence/settings-schema';
 import { forward, type Vec3 } from './flight-state';
 
@@ -7,20 +8,6 @@ export interface CameraPose {
   position: Vec3;
   yaw: number;
   pitch: number;
-}
-
-/** Speed-based field of view: widens from slow cruise, at most +15° (+5° with reduced motion) above the base (FR-015, FR-028). */
-export function fovFor(speed: number, reducedMotion: boolean): number {
-  const cruise = FLIGHT.cruiseSpeeds.slow;
-  const t = Math.max(0, Math.min(1, (speed - cruise) / (FLIGHT.boostSpeed - cruise)));
-  return CAMERA.baseFov + t * (reducedMotion ? CAMERA.reducedMotionFovBoost : CAMERA.maxFovBoost);
-}
-
-/** Shake amplitude in metres; zero with reduced motion. */
-export function shakeFor(speed: number, reducedMotion: boolean): number {
-  if (reducedMotion) return 0;
-  const t = Math.max(0, (speed - FLIGHT.cruiseSpeeds.fast) / (FLIGHT.boostSpeed - FLIGHT.cruiseSpeeds.fast));
-  return 0.08 * Math.min(1, t);
 }
 
 /** Damped third-person camera with look-ahead (FR-015). */

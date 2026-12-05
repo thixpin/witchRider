@@ -81,3 +81,12 @@ button[aria-pressed='true'] { border-color: var(--accent); }
 .countdown { position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%); font-size: 6rem; font-weight: 700; color: var(--accent); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); pointer-events: none; }
 .result-time { font-size: 2rem; color: var(--text); font-variant-numeric: tabular-nums; }
 .menu-detail { display: block; margin: 2px 0 0 4px; color: var(--muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.speed-lines {
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0.85) 0deg 0.35deg, transparent 0.35deg 5.3deg, rgba(255, 255, 255, 0.6) 5.3deg 5.55deg, transparent 5.55deg 11deg);
+  -webkit-mask-image: radial-gradient(ellipse at center, transparent 42%, #000 85%);
+  mask-image: radial-gradient(ellipse at center, transparent 42%, #000 85%);
+  animation: speed-lines 0.25s linear infinite;
+}
+.speed-lines[hidden] { display: none; }
+@keyframes speed-lines { from { transform: rotate(0deg) scale(1.05); } to { transform: rotate(3deg) scale(1.05); } }
