@@ -5,7 +5,8 @@ import type { RingSpot } from '../gameplay/ring-hunt';
 import type { MapCache } from '../persistence/map-cache';
 import { buildChunk } from './city-chunks';
 import { MapStreamer, type ChunkGrid } from './map-streamer';
-import { chunkColliders, parseChunk, type MapChunk, type MapLandmark, type MapManifest } from './yangon-map';
+import { TrafficLayer } from './traffic';
+import { chunkColliders, nearestStreet, parseChunk, townshipAt, type MapChunk, type MapLandmark, type MapManifest } from './yangon-map';
 
 interface LoadedChunk {
   chunk: MapChunk;
@@ -20,6 +21,8 @@ export class CityStream {
   readonly group = new THREE.Group();
   private readonly loaded = new Map<string, LoadedChunk>();
   private readonly streamer: MapStreamer;
+  /** Instanced cars and pedestrians of the loaded chunks (FR-045). */
+  private readonly traffic: TrafficLayer;
 
   constructor(
     private readonly manifest: MapManifest,
@@ -29,10 +32,19 @@ export class CityStream {
   ) {
     const grid: ChunkGrid = { chunkSize: manifest.chunkSize, keys: new Set(manifest.chunks.map((c) => c.key)) };
     this.streamer = new MapStreamer(grid, (key) => this.load(key), (key) => this.unload(key));
+    this.traffic = new TrafficLayer(manifest.groundY);
+    this.group.add(this.traffic.group);
   }
 
-  update(pos: { x: number; z: number }, heading: { x: number; z: number }): void {
+  update(pos: { x: number; z: number }, heading: { x: number; z: number }, timeSeconds = 0): void {
     this.streamer.update(pos, heading);
+    this.traffic.update(timeSeconds);
+  }
+
+  /** Township and nearest named street for the HUD (FR-046). */
+  location(pos: { x: number; z: number }): { township: string | null; street: string | null } {
+    const near = [...this.loaded.values()].map((c) => c.chunk);
+    return { township: townshipAt(this.manifest, pos.x, pos.z)?.name ?? null, street: nearestStreet(near, pos.x, pos.z, 60) };
   }
 
   /** Hold rule: the simulation may advance only when every chunk around the broom has its colliders. */
@@ -73,11 +85,13 @@ export class CityStream {
     this.collision.add(`chunk:${key}`, chunkColliders(chunk, this.manifest.groundY));
     const view = buildChunk(chunk, this.manifest.groundY, { shadows: this.shadows });
     this.group.add(view.group);
+    this.traffic.addChunk(chunk);
     this.loaded.set(key, { chunk, view });
   }
 
   private unload(key: string): void {
     this.collision.remove(`chunk:${key}`);
+    this.traffic.removeChunk(key);
     const c = this.loaded.get(key);
     if (!c) return;
     this.group.remove(c.view.group);

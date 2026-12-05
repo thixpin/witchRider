@@ -14,6 +14,10 @@ test('Ring Hunt: countdown, rings vanish when passed and score rises, gems and n
   await expect(hud).toContainText('Score 0');
   await expect(hud).toContainText(/Gems 0\/\d+/);
   await expect(hud).toContainText(/(Ring|Narrow gap) \+\d+/);
+  // Starts in People's Park facing Shwedagon; the HUD names the township and, near one, the street (FR-041, FR-046).
+  expect(start.flight!.position.y).toBeCloseTo(18, 0);
+  await expect.poll(async () => (await state(page)).map.township, { timeout: 10_000 }).not.toBeNull();
+  await expect(hud).toContainText(/\w+ Township/);
   // Gems of the loaded chunks are on show.
   await expect.poll(async () => (await state(page)).gems?.visible ?? 0).toBeGreaterThan(0);
 

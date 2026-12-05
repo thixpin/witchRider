@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pose } from '../fixtures/poses';
 import { calibrateCamera, instrumentCamera, liveTracks, setPose, unplugCamera } from '../support/camera';
-import { pageErrors, state } from '../support/game';
+import { lowQuality, pageErrors, state } from '../support/game';
 
 const pip = (page: Page) => page.getByRole('figure', { name: 'Flight camera preview' });
 const pipStreamAttached = (page: Page) =>
@@ -26,6 +26,7 @@ async function expectCorner(page: Page, corner: string) {
 
 test.beforeEach(async ({ page }) => {
   await instrumentCamera(page);
+  await lowQuality(page);
   await page.goto('/?test=1&pose=stub');
 });
 

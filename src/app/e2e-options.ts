@@ -12,3 +12,12 @@ export function e2eCourse(course: Course): Course {
   if (!Number.isInteger(n) || n < 1 || n >= course.rings.length) return course;
   return { ...course, id: `${course.id}-e2e${n}`, rings: course.rings.slice(0, n) };
 }
+
+/**
+ * Fixed steps allowed per rendered frame. Software rendering in the e2e browser draws the city at a few
+ * frames per second, which would slow the fixed-step simulation to a fraction of real time; e2e builds may
+ * catch up further so timed runs finish. The simulation itself is unchanged; production keeps `max`.
+ */
+export function catchUpSteps(max: number): number {
+  return __E2E__ ? Math.max(max, 30) : max;
+}

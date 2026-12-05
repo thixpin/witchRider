@@ -2,18 +2,19 @@ import { expect, test } from '@playwright/test';
 import { FLIGHT } from '../../src/config/tuning';
 import { pose } from '../fixtures/poses';
 import { calibrateCamera, instrumentCamera, setPose } from '../support/camera';
-import { pageErrors, state } from '../support/game';
+import { lowQuality, pageErrors, state } from '../support/game';
 
 test('camera flight: lean steers, stale slows, loss pauses, deliberate resume ramps up', async ({ page }) => {
   test.setTimeout(90_000);
   await instrumentCamera(page);
+  await lowQuality(page);
   await page.goto('/?test=1&pose=stub');
   await calibrateCamera(page);
 
   await setPose(page, pose());
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(async () => (await state(page)).camera.status).toBe('tracking');
-  await expect.poll(async () => (await state(page)).simTime).toBeGreaterThan(0.5);
+  await expect.poll(async () => (await state(page)).simTime, { timeout: 30_000 }).toBeGreaterThan(0.5);
 
   // Leaning right turns right (yaw decreases).
   const yaw0 = (await state(page)).flight!.yaw;

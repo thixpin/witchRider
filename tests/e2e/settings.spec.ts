@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FLIGHT } from '../../src/config/tuning';
 import { gumCalls, instrumentCamera, liveTracks } from '../support/camera';
-import { hold, openGame, pageErrors, state, storedSettings } from '../support/game';
+import { holdSim, openGame, pageErrors, state, storedSettings } from '../support/game';
 
 const settingsScreen = (page: Page) => page.getByRole('region', { name: 'Settings' });
 const group = (page: Page, name: string) => settingsScreen(page).getByRole('radiogroup', { name });
@@ -103,7 +103,7 @@ test('camera in Settings needs consent first; after reload the saved camera mode
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(async () => (await state(page)).simTime).toBeGreaterThan(0.2);
   const before = (await state(page)).flight!;
-  await hold(page, 'KeyA', 700);
+  await holdSim(page, 'KeyA', 0.7);
   expect((await state(page)).flight!.yaw).toBeGreaterThan(before.yaw + 0.1);
   expect(await gumCalls(page)).toBe(0);
   expect((await state(page)).camera.status).toBe('inactive');

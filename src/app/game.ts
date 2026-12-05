@@ -43,7 +43,7 @@ import { buildWorld, generateWorldLayout, type BuiltWorld, type WorldLayout } fr
 import { browserCapabilities } from './capabilities';
 import { ControlSwitch } from './control-switch';
 import { GameLoop } from './game-loop';
-import { e2eCourse } from './e2e-options';
+import { catchUpSteps, e2eCourse } from './e2e-options';
 import type { MapCache } from '../persistence/map-cache';
 import { CityStream } from '../world/city-stream';
 import { GemMeshes, HuntRingMeshes } from '../world/hunt-meshes';
@@ -88,6 +88,8 @@ export class Game {
   private readonly gemMeshes = new GemMeshes();
   private readonly manifest: MapManifest;
   private landmark: string | null = null;
+  private location: { township: string | null; street: string | null } = { township: null, street: null };
+  private locationAt = 0;
   private readonly keyboard = new KeyboardProvider(window);
   private provider: InputProvider = this.keyboard;
   private readonly router: ScreenRouter;
@@ -229,7 +231,7 @@ export class Game {
     this.router.register(this.wizard);
     this.router.register(this.cameraError);
 
-    this.loop = new GameLoop(SIM.dt, SIM.maxCatchUpSteps, (dt) => this.tick(dt), (alpha, frameDt) => this.draw(alpha, frameDt));
+    this.loop = new GameLoop(SIM.dt, catchUpSteps(SIM.maxCatchUpSteps), (dt) => this.tick(dt), (alpha, frameDt) => this.draw(alpha, frameDt));
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     watchVisibility((e) => {
       if (e === 'pause') {
@@ -692,6 +694,13 @@ export class Game {
       if (this.hunt) lines.push(`Score ${this.hunt.score}`, `Time left ${formatRaceTime(this.hunt.remainingMs).slice(0, -2)}`);
       if (this.gems) lines.push(`Gems ${this.gems.collected}/${this.manifest.gemCount}`);
       if (this.landmark) lines.push(this.landmark);
+      // Township and nearest street (FR-046), looked up a few times a second.
+      if (performance.now() - this.locationAt > 250) {
+        this.locationAt = performance.now();
+        this.location = this.city.location(curr.position);
+      }
+      if (this.location.street) lines.push(this.location.street);
+      if (this.location.township) lines.push(`${this.location.township} Township`);
       if (this.race) {
         const r = this.race.state;
         lines.push(`Time ${formatRaceTime(r.elapsedMs)}`, `Ring ${Math.min(r.nextRing + 1, r.ringCount)}/${r.ringCount}`);
@@ -706,13 +715,22 @@ export class Game {
       this.audio.setSpeed(0);
       const t = this.menuTime * 0.05;
       const cam = this.chase.camera;
-      // Slow orbit over central Yangon.
-      cam.position.set(Math.sin(t) * 650, 180, Math.cos(t) * 650);
-      cam.lookAt(0, 30, 0);
+      // From People's Park towards Shwedagon, gently swaying: the view the flight starts with (FR-041).
+      const { position: p, yaw } = this.course.spawn;
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const side = Math.sin(t * 2) * 40;
+      cam.position.set(p.x - fx * 80 - fz * side, p.y + 30, p.z - fz * 80 + fx * side);
+      cam.lookAt(p.x + fx * 450, 55, p.z + fz * 450);
     }
     const here = this.mode && this.curr ? this.curr : null;
-    // Chunks around the broom first, then ahead along its heading (FR-033); the menu orbits the centre.
-    this.city.update(here ? here.position : { x: 0, z: 0 }, here ? { x: -Math.sin(here.yaw), z: -Math.cos(here.yaw) } : { x: 0, z: -1 });
+    // Chunks around the broom first, then ahead along its heading (FR-033); before a flight, around the
+    // People's Park start and along its heading towards Shwedagon (FR-041).
+    const start = this.course.spawn;
+    this.city.update(
+      here ? here.position : start.position,
+      { x: -Math.sin(here ? here.yaw : start.yaw), z: -Math.cos(here ? here.yaw : start.yaw) },
+      performance.now() / 1000,
+    );
     this.renderer.render(this.scene, this.chase.camera);
   }
 
@@ -730,7 +748,7 @@ export class Game {
       simTime: c?.time ?? 0,
       render: { ...this.renderer.three.info.render, geometries: this.renderer.three.info.memory.geometries, textures: this.renderer.three.info.memory.textures, frameMs: this.frameMs },
       timerMs: this.race ? this.race.state.elapsedMs : null,
-      map: { ready: this.city.readyCount, holding: this.holding, landmark: this.landmark, version: this.manifest.version },
+      map: { ready: this.city.readyCount, holding: this.holding, landmark: this.landmark, version: this.manifest.version, township: this.location.township, street: this.location.street },
       hunt: this.hunt
         ? {
             phase: this.hunt.phase,

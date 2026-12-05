@@ -41,7 +41,7 @@ export interface GameSnapshot {
   /** Cruise target of the current flight in m/s (speed control). */
   cruiseTarget: number;
   /** Map streaming (FR-033). */
-  map: { ready: number; holding: boolean; landmark: string | null; version: string };
+  map: { ready: number; holding: boolean; landmark: string | null; version: string; township: string | null; street: string | null };
   /** Ring Hunt run; null in other modes (FR-036). */
   hunt: {
     phase: string;
@@ -63,6 +63,17 @@ export async function state(page: Page): Promise<GameSnapshot> {
 }
 
 /** `query` adds e2e options, e.g. `rings=3` for the short test course. */
+/**
+ * Starts the page at low quality. Camera tracking judges staleness by wall-clock frame age, and the e2e
+ * browser's software renderer draws the full city at only a few frames per second; low quality keeps frames
+ * fast enough for the tracking timings under test. Call before `openGame`.
+ */
+export async function lowQuality(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('witchrider:settings')) localStorage.setItem('witchrider:settings', JSON.stringify({ version: 1, data: { quality: 'low' } }));
+  });
+}
+
 export async function openGame(page: Page, query = ''): Promise<void> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
