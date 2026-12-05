@@ -19,7 +19,7 @@ export interface MainMenu extends Screen {
 }
 
 /** Main menu (FR-020). Entries for features not built yet start disabled. */
-export function createMainMenu(onSelect: (item: MenuItem) => void, enabled: readonly MenuItem[] = ['play']): MainMenu {
+export function createMainMenu(onSelect: (item: MenuItem) => void, enabled: readonly MenuItem[] = ['play', 'calibration']): MainMenu {
   const buttons = new Map<MenuItem, HTMLButtonElement>();
   const list = el('ul', { className: 'menu' });
   for (const [id, label] of ITEMS) {

@@ -58,3 +58,13 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .hud-bottom { bottom: 16px; left: 50%; transform: translateX(-50%); }
 .hud-bottom:empty { display: none; }
 .label { color: var(--muted); }
+.panel.wide { max-width: 760px; max-height: 92vh; overflow: auto; }
+.preview { position: relative; width: 320px; height: 240px; margin: 8px 0; background: #000; border-radius: 8px; overflow: hidden; }
+.preview video, .preview canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.preview.mirrored video { transform: scaleX(-1); }
+.checks { list-style: none; display: flex; gap: 12px; padding: 0; }
+.checks li { padding: 4px 10px; border-radius: 6px; background: #2a2156; }
+.checks li[data-done='true'] { background: #2f6b4b; }
+.checks li[data-done='true']::before { content: '✓ '; }
+button[aria-pressed='true'] { border-color: var(--accent); }
+.row { margin-top: 8px; }
