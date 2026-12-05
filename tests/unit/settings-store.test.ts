@@ -37,7 +37,7 @@ describe('SettingsStore (FR-007)', () => {
     expect(store.writes).toBe(0);
     vi.advanceTimersByTime(60);
     expect(store.writes).toBe(1);
-    expect(JSON.parse(store.map.get(STORAGE_KEYS.settings)!).data).toMatchObject({ quality: 'high', muted: true });
+    expect((JSON.parse(store.map.get(STORAGE_KEYS.settings)!) as { data: unknown }).data).toMatchObject({ quality: 'high', muted: true });
   });
 
   it('keeps the same object, ignores invalid values and reports what changed', () => {
