@@ -13,7 +13,8 @@ import type { InputProvider } from '../input/input-provider';
 import { KeyboardProvider } from '../input/keyboard-provider';
 import { WebcamProvider } from '../input/webcam-provider';
 import { BestTimes } from '../persistence/best-times';
-import { DEFAULT_SETTINGS, validateSettings, type Settings } from '../persistence/settings-schema';
+import type { Settings } from '../persistence/settings-schema';
+import { SettingsStore } from '../persistence/settings-store';
 import { STORAGE_KEYS, VersionedStorage, browserStorage, type StorageNotice } from '../persistence/storage';
 import { createCalibrationWizard, type CalibrationWizard } from '../ui/calibration-wizard';
 import { createCameraErrorScreen, type CameraErrorScreen } from '../ui/camera-error';
@@ -52,7 +53,9 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 export class Game {
   private readonly storageNotices: string[] = [];
   private readonly storage = new VersionedStorage(browserStorage, (n) => this.onStorageNotice(n));
-  private readonly settings: Settings = this.storage.load(STORAGE_KEYS.settings, (d) => validateSettings(d).settings, { ...DEFAULT_SETTINGS });
+  private readonly store = new SettingsStore(this.storage);
+  /** Read-only view; every change goes through `store.update` so it is validated and saved. */
+  private readonly settings: Readonly<Settings> = this.store.settings;
   private readonly bestTimes = new BestTimes(this.storage);
   private readonly pip = new CameraPip();
   private readonly renderer: Renderer;
@@ -111,8 +114,7 @@ export class Game {
       restart: () => this.restart(),
       menu: () => this.toMenu(),
       previewNext: () => {
-        this.settings.cameraPreview = nextPreviewCorner(this.settings.cameraPreview);
-        this.storage.save(STORAGE_KEYS.settings, this.settings);
+        this.store.update({ cameraPreview: nextPreviewCorner(this.settings.cameraPreview) });
         this.pauseMenu.setPreviewOption(previewCornerLabel(this.settings.cameraPreview));
       },
     });
@@ -155,7 +157,7 @@ export class Game {
           this.webcam.confirm();
           this.cameraCalibrated = true;
           // Consent was given this session, so the camera preference takes effect now.
-          this.settings.controlMode = 'camera';
+          this.store.update({ controlMode: 'camera' });
           this.toMenu();
         },
         keyboard: () => this.useKeyboard(),
@@ -163,9 +165,9 @@ export class Game {
         resumeCamera: () => void this.startCamera(),
         deadZone: () => this.settings.deadZone,
         mirror: () => this.settings.mirrorPreview,
-        setMirror: (on) => (this.settings.mirrorPreview = on),
+        setMirror: (on) => this.store.update({ mirrorPreview: on }),
         debugVisible: () => this.settings.showDebug,
-        setDebugVisible: (on) => (this.settings.showDebug = on),
+        setDebugVisible: (on) => this.store.update({ showDebug: on }),
       },
       debug,
     );
@@ -177,6 +179,7 @@ export class Game {
     this.loop = new GameLoop(SIM.dt, SIM.maxCatchUpSteps, (dt) => this.tick(dt), (alpha, frameDt) => this.draw(alpha, frameDt));
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     watchVisibility((e) => {
+      if (e === 'pause') this.store.flush();
       if (e === 'pause' && this.mode && !this.paused) this.pause('Paused while the page was hidden.');
       if (e === 'release-camera' && this.control.release() && this.router.active === 'calibration') this.wizard.setPhase('paused');
     });
@@ -224,7 +227,7 @@ export class Game {
   }
 
   private useKeyboard(): void {
-    this.settings.controlMode = 'keyboard';
+    this.store.update({ controlMode: 'keyboard' });
     this.control.useKeyboard();
     this.toMenu();
   }
@@ -304,7 +307,7 @@ export class Game {
   }
 
   private switchToKeyboard(): void {
-    this.settings.controlMode = 'keyboard';
+    this.store.update({ controlMode: 'keyboard' });
     this.control.useKeyboard();
     this.provider = this.keyboard;
     this.syncPip();
