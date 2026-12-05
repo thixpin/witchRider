@@ -44,13 +44,19 @@ import { browserCapabilities } from './capabilities';
 import { ControlSwitch } from './control-switch';
 import { GameLoop } from './game-loop';
 import { e2eCourse } from './e2e-options';
+import type { MapCache } from '../persistence/map-cache';
+import { CityStream } from '../world/city-stream';
+import { GemMeshes, HuntRingMeshes } from '../world/hunt-meshes';
+import { RingHunt } from '../gameplay/ring-hunt';
+import { Gems } from '../gameplay/gems';
+import type { MapManifest } from '../world/yangon-map';
 import { e2ePoseLoader } from './pose-stub';
 import { Renderer } from './renderer';
 import { ScreenRouter } from './screens';
 import { installTestHook } from './test-hook';
 import { watchVisibility } from './visibility';
 
-export type Mode = 'play' | 'free' | 'race' | 'trial';
+export type Mode = 'play' | 'free' | 'race' | 'trial' | 'hunt';
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
@@ -73,6 +79,15 @@ export class Game {
   private free: FreeFlight | null = null;
   private race: RaceMode | null = null;
   private readonly collision: CollisionWorld;
+  private readonly city: CityStream;
+  /** The simulation is waiting for map chunks around the broom (FR-033 hold rule). */
+  private holding = false;
+  private hunt: RingHunt | null = null;
+  private gems: Gems | null = null;
+  private readonly huntRings = new HuntRingMeshes();
+  private readonly gemMeshes = new GemMeshes();
+  private readonly manifest: MapManifest;
+  private landmark: string | null = null;
   private readonly keyboard = new KeyboardProvider(window);
   private provider: InputProvider = this.keyboard;
   private readonly router: ScreenRouter;
@@ -102,7 +117,7 @@ export class Game {
   private curr: FlightState | null = null;
   private menuTime = 0;
 
-  constructor(canvas: HTMLCanvasElement, overlay: HTMLElement) {
+  constructor(canvas: HTMLCanvasElement, overlay: HTMLElement, manifest: MapManifest, cache: MapCache) {
     this.renderer = new Renderer(canvas, this.settings.quality);
     this.audio = new AudioEngine(browserAudioFactory(), this.settings);
     // Browsers allow audio only after a player action, and FR-017 asks for exactly that.
@@ -113,10 +128,13 @@ export class Game {
     };
     window.addEventListener('keydown', unlock, true);
     window.addEventListener('pointerdown', unlock, true);
-    this.layout = generateWorldLayout(WORLD.seed);
+    this.layout = generateWorldLayout(WORLD.seed, manifest);
     this.world = buildWorld(this.layout, this.settings.quality);
     this.course = e2eCourse(this.layout.course);
     this.collision = new CollisionWorld(this.world.colliders);
+    this.city = new CityStream(manifest, cache, this.collision, QUALITY[this.settings.quality].shadows);
+    this.world.group.add(this.city.group, this.huntRings.group, this.gemMeshes.group);
+    this.manifest = manifest;
     this.scene.background = this.world.background;
     this.scene.fog = new THREE.FogExp2(this.world.background, QUALITY[this.settings.quality].fogDensity);
     this.scene.add(this.world.group, this.rider.root);
@@ -235,6 +253,7 @@ export class Game {
     if (item === 'free') this.begin('free');
     if (item === 'race') this.begin('race');
     if (item === 'trial') this.begin('trial');
+    if (item === 'hunt') this.begin('hunt');
     if (item === 'settings') this.router.show('settings');
     if (item === 'controls') this.router.show('controls');
     if (item === 'calibration') {
@@ -318,6 +337,13 @@ export class Game {
 
   /** Bottom hint: direction and distance to the next ring (Free Flight, Race, Time Trial). */
   private ringHint(s: FlightState): string {
+    if (this.hunt) {
+      const ring = this.hunt.active;
+      if (!ring) return 'Looking for rings…';
+      const g = ringGuidance([ring], 0, s.position, s.yaw);
+      const label = ring.narrow ? `Narrow gap +${ring.points}` : `Ring +${ring.points}`;
+      return g ? `${label} ${bearingArrow(g.bearing)} ${Math.round(g.distance)} m` : label;
+    }
     if (this.race) {
       const target = this.race.target;
       const g = target ? ringGuidance(this.race.rings, target.index, s.position, s.yaw) : null;
@@ -393,6 +419,13 @@ export class Game {
     this.free = mode === 'free' ? new FreeFlight(rings) : null;
     this.race = mode === 'race' ? new RaceMode('race', rings) : mode === 'trial' ? new TimeTrial(rings) : null;
     this.world.rings.setNext(0);
+    // Ring Hunt shows its own rings; gems count in Free Flight and Ring Hunt (FR-038).
+    this.world.rings.group.visible = mode !== 'hunt';
+    this.hunt = mode === 'hunt' ? new RingHunt(WORLD.seed, () => this.city.ringSpots(), this.manifest.groundY) : null;
+    this.hunt?.start(spawn.position, spawn.yaw);
+    this.huntRings.set(this.hunt?.active ?? null, this.hunt?.next ?? null);
+    this.gems = mode === 'free' || mode === 'hunt' ? new Gems([]) : null;
+    this.gemMeshes.sync([], () => false);
     const camera = this.cameraFlight();
     this.provider = camera ? this.webcam : this.keyboard;
     this.cruiseTarget = FLIGHT.cruiseSpeeds[this.settings.cruisePreset];
@@ -415,6 +448,7 @@ export class Game {
     if (!this.mode || this.paused) return;
     this.paused = true;
     this.race?.state.pause();
+    this.hunt?.pause();
     this.audio.suspend();
     this.pauseMenu.setMessage(message);
     this.pauseMenu.setResumeEnabled(true);
@@ -435,6 +469,7 @@ export class Game {
     }
     this.paused = false;
     this.race?.state.resume();
+    this.hunt?.resume();
     this.audio.resume();
     (document.activeElement as HTMLElement | null)?.blur();
     this.router.hide();
@@ -448,6 +483,11 @@ export class Game {
     this.mode = null;
     this.race = null;
     this.free = null;
+    this.hunt = null;
+    this.gems = null;
+    this.huntRings.clear();
+    this.gemMeshes.sync([], () => false);
+    this.world.rings.group.visible = true;
     this.paused = false;
     this.prev = this.curr = null;
     this.keyboard.stop();
@@ -490,6 +530,9 @@ export class Game {
       this.menuTime += dt;
       return;
     }
+    // Hold rule (FR-033): never fly into map chunks whose colliders have not loaded; speed is unchanged.
+    this.holding = !this.city.canAdvance(this.curr.position);
+    if (this.holding) return;
     const control = this.provider.sample(performance.now());
     // Hold the broom while the camera and model start; nothing moves until tracking begins.
     if (control.status === 'calibrating' || control.status === 'inactive') return;
@@ -500,6 +543,14 @@ export class Game {
       // The broom waits at the start during the countdown.
       if (this.race.state.phase !== 'running') return;
     }
+    if (this.hunt) {
+      if (this.hunt.phase === 'finished') return;
+      if (this.hunt.tick(dt * 1000).finished) {
+        this.finishHunt();
+        return;
+      }
+      if (this.hunt.phase !== 'running') return;
+    }
     const moved = step(this.curr, control, dt, { cruiseSpeed: this.cruiseSpeed() });
     const resolved = resolveMotion(this.curr, moved, this.collision);
     const bounded = applyBounds(resolved, dt);
@@ -507,6 +558,8 @@ export class Game {
     this.prev = this.curr;
     this.curr = bounded.state;
     if (this.race) this.onRaceEvents();
+    if (this.hunt) this.onHuntEvents();
+    if (this.gems) this.onGems();
     if (this.free?.update(this.prev.position, this.curr.position)) {
       this.world.rings.setNext(this.free.next);
       this.audio.chime();
@@ -526,6 +579,46 @@ export class Game {
     this.world.rings.setNext(race.target?.index ?? null);
     if (e.finished) this.finishRace();
     else announce(`Ring ${e.passed + 1} of ${race.rings.length}.`);
+  }
+
+  private onHuntEvents(): void {
+    const { hunt, prev, curr } = this;
+    if (!hunt || !prev || !curr) return;
+    const e = hunt.update(prev.position, curr.position);
+    if (e.passed || e.replaced) this.huntRings.set(hunt.active, hunt.next);
+    if (e.passed) {
+      this.audio.chime();
+      announce(e.passed.narrow ? `Narrow gap! Plus ${e.passed.points}. Score ${hunt.score}.` : `Ring plus ${e.passed.points}. Score ${hunt.score}.`);
+    }
+  }
+
+  private onGems(): void {
+    const { gems, prev, curr } = this;
+    if (!gems || !prev || !curr) return;
+    gems.setAvailable(this.city.gems());
+    for (const gem of gems.update(prev.position, curr.position)) {
+      this.gemMeshes.collect(gem);
+      this.audio.sparkle();
+      this.hunt?.addGem();
+      announce(`Secret gem found! ${gems.collected} of ${this.manifest.gemCount}.`);
+    }
+  }
+
+  private finishHunt(): void {
+    const hunt = this.hunt;
+    if (!hunt) return;
+    this.paused = true;
+    this.control.useKeyboard();
+    this.keyboard.stop();
+    this.syncPip();
+    this.huntRings.clear();
+    this.results.setResults({
+      title: 'Ring Hunt complete',
+      timeMs: 0,
+      headline: `Score ${hunt.score}`,
+      notes: [`Rings ${hunt.ringsPassed} (narrow gaps ${hunt.narrowPassed})`, `Gems ${hunt.gems}`],
+    });
+    this.router.show('results');
   }
 
   private finishRace(): void {
@@ -550,7 +643,10 @@ export class Game {
 
   private draw(alpha: number, frameDt: number): void {
     this.frameMs = frameDt * 1000;
-    this.countdown.update(this.race && !this.paused ? this.race.state.countdownRemainingMs : null, performance.now());
+    const countdownMs = this.race ? this.race.state.countdownRemainingMs : this.hunt?.phase === 'countdown' ? this.hunt.countdownMs : null;
+    this.countdown.update(!this.paused ? countdownMs : null, performance.now());
+    if (this.gems) this.gemMeshes.sync(this.city.gems(), (id) => this.gems?.isCollected(id) ?? false);
+    this.gemMeshes.update(this.paused ? 0 : frameDt, performance.now() / 1000);
     this.syncPip();
     const { prev, curr } = this;
     if (prev && curr) {
@@ -576,10 +672,26 @@ export class Game {
       const stale = camera && status === 'stale';
       const missed = this.race?.state.missedRing === true;
       this.hud.setWarning(
-        stale ? 'Tracking weak – slowing down' : missed ? 'Missed ring – turn back' : this.warning ? 'Edge of the world – turning back' : '',
+        this.holding
+          ? 'Loading map…'
+          : stale
+            ? 'Tracking weak – slowing down'
+            : missed
+              ? 'Missed ring – turn back'
+              : this.warning
+                ? 'Edge of the world – turning back'
+                : '',
       );
+      const near = this.city.landmarkNear(curr.position, 250)?.name ?? null;
+      if (near !== this.landmark) {
+        this.landmark = near;
+        if (near) announce(near);
+      }
       const lines = this.paused ? ['Paused'] : [];
       lines.push(`Cruise ${Math.round(this.cruiseTarget * 3.6)} km/h`);
+      if (this.hunt) lines.push(`Score ${this.hunt.score}`, `Time left ${formatRaceTime(this.hunt.remainingMs).slice(0, -2)}`);
+      if (this.gems) lines.push(`Gems ${this.gems.collected}/${this.manifest.gemCount}`);
+      if (this.landmark) lines.push(this.landmark);
       if (this.race) {
         const r = this.race.state;
         lines.push(`Time ${formatRaceTime(r.elapsedMs)}`, `Ring ${Math.min(r.nextRing + 1, r.ringCount)}/${r.ringCount}`);
@@ -594,15 +706,18 @@ export class Game {
       this.audio.setSpeed(0);
       const t = this.menuTime * 0.05;
       const cam = this.chase.camera;
-      // Slow orbit around the city skyline.
-      cam.position.set(-900 + Math.sin(t) * 520, 220, 1000 + Math.cos(t) * 520);
-      cam.lookAt(-900, 60, 1000);
+      // Slow orbit over central Yangon.
+      cam.position.set(Math.sin(t) * 650, 180, Math.cos(t) * 650);
+      cam.lookAt(0, 30, 0);
     }
+    const here = this.mode && this.curr ? this.curr : null;
+    // Chunks around the broom first, then ahead along its heading (FR-033); the menu orbits the centre.
+    this.city.update(here ? here.position : { x: 0, z: 0 }, here ? { x: -Math.sin(here.yaw), z: -Math.cos(here.yaw) } : { x: 0, z: -1 });
     this.renderer.render(this.scene, this.chase.camera);
   }
 
   private targetRing(): { center: Vec3; normal: Vec3 } | null {
-    const ring = this.race ? this.race.target : this.free?.next != null ? this.course.rings[this.free.next] : null;
+    const ring = this.hunt ? this.hunt.active : this.race ? this.race.target : this.free?.next != null ? this.course.rings[this.free.next] : null;
     return ring ? { center: ring.center, normal: ring.normal } : null;
   }
 
@@ -613,7 +728,21 @@ export class Game {
       mode: this.mode,
       paused: this.paused,
       simTime: c?.time ?? 0,
+      render: { ...this.renderer.three.info.render, geometries: this.renderer.three.info.memory.geometries, textures: this.renderer.three.info.memory.textures, frameMs: this.frameMs },
       timerMs: this.race ? this.race.state.elapsedMs : null,
+      map: { ready: this.city.readyCount, holding: this.holding, landmark: this.landmark, version: this.manifest.version },
+      hunt: this.hunt
+        ? {
+            phase: this.hunt.phase,
+            score: this.hunt.score,
+            ringsPassed: this.hunt.ringsPassed,
+            narrowPassed: this.hunt.narrowPassed,
+            gems: this.hunt.gems,
+            remainingMs: this.hunt.remainingMs,
+            active: this.hunt.active ? { center: this.hunt.active.center, normal: this.hunt.active.normal, radius: this.hunt.active.radius, narrow: this.hunt.active.narrow } : null,
+          }
+        : null,
+      gems: this.gems ? { collected: this.gems.collected, total: this.manifest.gemCount, visible: this.gemMeshes.visibleCount } : null,
       world: {
         seed: this.layout.seed,
         ringCount: this.course.rings.length,

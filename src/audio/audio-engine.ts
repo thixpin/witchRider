@@ -1,4 +1,4 @@
-import { playChime, playCollision } from './sfx';
+import { playChime, playCollision, playSparkle } from './sfx';
 import { Wind } from './wind';
 
 export interface AudioLevels {
@@ -59,6 +59,10 @@ export class AudioEngine {
 
   chime(): void {
     if (this.ctx && this.effects) playChime(this.ctx, this.effects);
+  }
+
+  sparkle(): void {
+    if (this.ctx && this.effects) playSparkle(this.ctx, this.effects);
   }
 
   collision(): void {

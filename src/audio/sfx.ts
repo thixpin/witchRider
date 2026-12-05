@@ -17,6 +17,25 @@ export function playChime(ctx: AudioContext, out: AudioNode): void {
   });
 }
 
+/** Rising sparkle for a collected gem (FR-038). */
+export function playSparkle(ctx: AudioContext, out: AudioNode): void {
+  const t = ctx.currentTime;
+  [1046.5, 1318.5, 1568, 2093].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const gain = ctx.createGain();
+    const start = t + i * 0.05;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.25, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(start);
+    osc.stop(start + 0.4);
+  });
+}
+
 /** Short low thud for a collision (FR-017). */
 export function playCollision(ctx: AudioContext, out: AudioNode): void {
   const t = ctx.currentTime;

@@ -14,6 +14,8 @@ export interface AutopilotTarget {
   normal: { x: number; y: number; z: number };
   /** Optional lowest safe altitude on the path just ahead (terrain plus margin); the autopilot climbs below it. */
   floor?: number;
+  /** Within this horizontal distance of the ring the floor is ignored and the ring's clearance is trusted (default 120 m). */
+  floorRange?: number;
 }
 
 export interface AutopilotKeys {
@@ -39,7 +41,7 @@ export function autopilotKeys(s: AutopilotInput, t: AutopilotTarget): AutopilotK
   const bearing = Math.atan2(Math.sin(heading - s.yaw), Math.cos(heading - s.yaw));
   let wantPitch = Math.max(-0.5, Math.min(0.5, Math.atan2(dy, Math.max(dist, 1)) * 1.5));
   // Near the ring trust its clearance; further out keep above the terrain floor.
-  const floor = dist > 120 ? t.floor : undefined;
+  const floor = dist > (t.floorRange ?? 120) ? t.floor : undefined;
   if (floor !== undefined && s.position.y < floor) wantPitch = 0.5;
   else if (floor !== undefined && s.position.y < floor + 15) wantPitch = Math.max(wantPitch, 0);
   const dead = 0.04;

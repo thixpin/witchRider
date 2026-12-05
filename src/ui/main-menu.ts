@@ -1,13 +1,14 @@
 import type { Screen } from '../app/screens';
 import { arrowNavigation, el } from './a11y';
 
-export type MenuItem = 'play' | 'free' | 'race' | 'trial' | 'settings' | 'controls' | 'calibration';
+export type MenuItem = 'play' | 'free' | 'race' | 'trial' | 'hunt' | 'settings' | 'controls' | 'calibration';
 
 const ITEMS: [MenuItem, string][] = [
   ['play', 'Play'],
   ['free', 'Free Flight'],
   ['race', 'Race'],
   ['trial', 'Time Trial'],
+  ['hunt', 'Ring Hunt'],
   ['settings', 'Settings'],
   ['controls', 'Controls'],
   ['calibration', 'Calibration'],
@@ -21,7 +22,7 @@ export interface MainMenu extends Screen {
 }
 
 /** Main menu (FR-020). Entries for features not built yet start disabled. */
-export function createMainMenu(onSelect: (item: MenuItem) => void, enabled: readonly MenuItem[] = ['play', 'free', 'race', 'trial', 'settings', 'controls', 'calibration']): MainMenu {
+export function createMainMenu(onSelect: (item: MenuItem) => void, enabled: readonly MenuItem[] = ['play', 'free', 'race', 'trial', 'hunt', 'settings', 'controls', 'calibration']): MainMenu {
   const buttons = new Map<MenuItem, HTMLButtonElement>();
   const details = new Map<MenuItem, HTMLElement>();
   const list = el('ul', { className: 'menu' });
@@ -42,6 +43,7 @@ export function createMainMenu(onSelect: (item: MenuItem) => void, enabled: read
     el('p', {}, 'Ride the Broom. Rule the Sky.'),
     nav,
     note,
+    el('p', { className: 'attribution' }, 'Yangon map data © OpenStreetMap contributors (ODbL)'),
   );
   arrowNavigation(list);
   const element = el('section', { className: 'screen', ariaLabel: 'Main menu' }, panel);

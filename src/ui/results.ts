@@ -12,6 +12,8 @@ export function formatRaceTime(ms: number): string {
 export interface ResultsInfo {
   title: string;
   timeMs: number;
+  /** Replaces the time line, e.g. the Ring Hunt score. */
+  headline?: string;
   /** Extra lines, e.g. personal best or why a time was not saved. */
   notes: string[];
 }
@@ -38,8 +40,9 @@ export function createResultsScreen(handlers: { restart: () => void; menu: () =>
     element,
     setResults(info) {
       heading.textContent = info.title;
-      screen.title = `${info.title}. Time ${formatRaceTime(info.timeMs)}.`;
-      time.textContent = `Time ${formatRaceTime(info.timeMs)}`;
+      const line = info.headline ?? `Time ${formatRaceTime(info.timeMs)}`;
+      screen.title = `${info.title}. ${line}.`;
+      time.textContent = line;
       notes.replaceChildren(...info.notes.map((n) => el('p', {}, n)));
     },
   };

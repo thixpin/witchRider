@@ -153,7 +153,7 @@ docs/
 | 5 | Race, Time Trial, HUD, menus, settings, persistence, audio, accessibility | Automated keyboard course run passes | FR-005–FR-007, FR-016, FR-017, FR-020, FR-021 (optional), SC-001, SC-007 |
 | 6 | Profiling, e2e suite, manual checklist, Cloudflare Pages deploy pipeline, custom domain, deployment docs, licenses | All SC-003 commands green in CI; production smoke test passes on https://witchrider.thixpin.me; `docs/performance.md` filled | FR-008, FR-022–FR-025, SC-003, SC-004, SC-008–SC-010 |
 | 7 | Polish, regressions, README, final status report | Traceability matrix complete; unverified hardware checks marked | all |
-| 8 | Yangon city (added 2026-12-05): bake script and chunks, oriented-box colliders, map cache and streaming with the hold rule, building styles and landmarks, 12 km world, Ring Hunt, secret gems, vanishing rings, Yangon race course, OSM attribution; `flight/` purity restored | Map-spot clearance and hunt/gem tests pass on the baked data; cache revalidation e2e; autopilot finishes the Yangon course; all existing checks green | FR-031–FR-040, SC-011, SC-012, FR-004, FR-029, SC-005 |
+| 8 | Yangon city (added 2026-12-05; the procedural city and the seeded course generator are retired, the course comes from the baked map): bake script and chunks, oriented-box colliders, map cache and streaming with the hold rule, building styles and landmarks, 12 km world, Ring Hunt, secret gems, vanishing rings, Yangon race course, OSM attribution; `flight/` purity restored | Map-spot clearance and hunt/gem tests pass on the baked data; cache revalidation e2e; autopilot finishes the Yangon course; all existing checks green | FR-031–FR-040, SC-011, SC-012, FR-004, FR-029, SC-005 |
 
 ## Spec alignment
 

@@ -36,8 +36,9 @@ export const TRACKING = {
 export const WORLD = {
   /** Seed for the MVP world and course (FR-004). */
   seed: 20261205,
-  size: 4000,
-  half: 2000,
+  /** 12 km square with the baked Yangon map (7.9 × 6.7 km) at the centre (FR-032, research R-17). */
+  size: 12000,
+  half: 6000,
   minAltitude: 5,
   maxAltitude: 600,
   edgeWarning: 100,

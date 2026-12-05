@@ -21,6 +21,8 @@ export interface GameSnapshot {
   mode: string | null;
   paused: boolean;
   simTime: number;
+  /** three.js renderer counters for the last frame (test hook only). */
+  render: { calls: number; triangles: number; geometries: number; textures: number; frameMs: number };
   warning: boolean;
   flight: FlightSnapshot | null;
   /** Elapsed race/trial time; null in modes without a timer. */
@@ -38,6 +40,20 @@ export interface GameSnapshot {
   controlMode: string;
   /** Cruise target of the current flight in m/s (speed control). */
   cruiseTarget: number;
+  /** Map streaming (FR-033). */
+  map: { ready: number; holding: boolean; landmark: string | null; version: string };
+  /** Ring Hunt run; null in other modes (FR-036). */
+  hunt: {
+    phase: string;
+    score: number;
+    ringsPassed: number;
+    narrowPassed: number;
+    gems: number;
+    remainingMs: number;
+    active: { center: { x: number; y: number; z: number }; normal: { x: number; y: number; z: number }; radius: number; narrow: boolean } | null;
+  } | null;
+  /** Secret gems in Free Flight and Ring Hunt (FR-038). */
+  gems: { collected: number; total: number; visible: number } | null;
   /** Race or Time Trial run; null in other modes. */
   race: { phase: string; nextRing: number; missedRing: boolean; elapsedMs: number; valid: boolean; countdownMs: number } | null;
 }
@@ -59,6 +75,14 @@ export function pageErrors(page: Page): string[] {
   return (page as unknown as { __errors?: string[] }).__errors ?? [];
 }
 
+/** Holds a key for `seconds` of simulation time, so slow software rendering cannot shorten the input. */
+export async function holdSim(page: Page, key: string, seconds: number): Promise<void> {
+  const start = (await state(page)).simTime;
+  await page.keyboard.down(key);
+  await expect.poll(async () => (await state(page)).simTime - start, { timeout: 30_000, intervals: [50] }).toBeGreaterThanOrEqual(seconds);
+  await page.keyboard.up(key);
+}
+
 export async function hold(page: Page, key: string, ms: number): Promise<void> {
   await page.keyboard.down(key);
   await page.waitForTimeout(ms);
@@ -66,7 +90,7 @@ export async function hold(page: Page, key: string, ms: number): Promise<void> {
 }
 
 /**
- * Flies the current race with the test autopilot: an in-page loop sends keydown/keyup events every frame
+ * Flies the current race or Ring Hunt with the test autopilot: an in-page loop sends keydown/keyup events every frame
  * (no round trip through the test runner, so steering keeps up on slow machines). Stops at the finish.
  */
 export async function startAutopilot(page: Page): Promise<void> {
@@ -83,11 +107,12 @@ export async function startAutopilot(page: Page): Promise<void> {
     };
     const tick = (): void => {
       const s = hook.state();
-      if (s.race?.phase === 'finished' || !s.race) {
+      const run = s.race ?? s.hunt;
+      if (!run || run.phase === 'finished') {
         for (const code of Object.keys(held)) if (held[code]) send(code, false);
         return;
       }
-      if (s.race.phase === 'running' && !s.paused && s.flight && s.world?.target) {
+      if (run.phase === 'running' && !s.paused && s.flight && s.world?.target) {
         const keys = decide(s.flight, s.world.target);
         for (const code of Object.keys(keys)) if (keys[code] !== (held[code] ?? false)) send(code, keys[code]!);
       }

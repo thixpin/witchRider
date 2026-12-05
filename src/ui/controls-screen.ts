@@ -46,6 +46,7 @@ export function createControlsScreen(back: () => void): Screen {
       el('li', {}, 'Keep the space around you clear and stop if anything feels uncomfortable.'),
       el('li', {}, 'If the camera loses you, the broom slows and pauses; select Resume when you are ready.'),
     ),
+    el('p', { className: 'attribution' }, 'Yangon map data © OpenStreetMap contributors, available under the Open Database License (ODbL). Buildings, heights and landmarks are simplified and partly estimated.'),
     button,
   );
   return { id: 'controls', title: 'Controls', element: el('section', { className: 'screen', ariaLabel: 'Controls' }, panel) };

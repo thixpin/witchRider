@@ -8,6 +8,8 @@ import { step } from '../../src/flight/step';
 import { RaceMode } from '../../src/gameplay/race-mode';
 import { KeyboardProvider } from '../../src/input/keyboard-provider';
 import { generateWorldLayout } from '../../src/world/world';
+import { chunkColliders } from '../../src/world/yangon-map';
+import { loadMap } from '../support/yangon';
 import { autopilotKeys, type AutopilotKeys } from '../support/autopilot';
 
 /** Highest ground over the next 150 m towards the target, plus a 25 m margin. */
@@ -21,9 +23,10 @@ function floorAhead(world: CollisionWorld, from: Vec3, to: Vec3): number {
 
 describe('seeded course run (SC-001)', () => {
   it('a keyboard autopilot completes the course, every ring counted once and in order', () => {
-    const layout = generateWorldLayout(WORLD.seed);
+    const { manifest, chunks } = loadMap();
+    const layout = generateWorldLayout(WORLD.seed, manifest);
     const { rings, spawn } = layout.course;
-    const world = new CollisionWorld(layout.colliders);
+    const world = new CollisionWorld([...layout.colliders, ...chunks.flatMap((c) => chunkColliders(c, manifest.groundY))]);
     const keyboard = new KeyboardProvider(null);
     void keyboard.start();
     const race = new RaceMode('race', rings);

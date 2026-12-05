@@ -1,3 +1,4 @@
+import { WORLD } from '../config/tuning';
 import * as THREE from 'three';
 import { range } from './prng';
 import type { Circle } from './terrain';
@@ -34,7 +35,8 @@ export function generateForest(
     const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * forest.r;
     add(forest.x + Math.cos(a) * r, forest.z + Math.sin(a) * r);
   }
-  for (let i = 0; i < 500; i++) add(range(rng, -1850, 1850), range(rng, -1850, 1850));
+  const spread = WORLD.half - 150;
+  for (let i = 0; i < 1500; i++) add(range(rng, -spread, spread), range(rng, -spread, spread));
   return trees;
 }
 

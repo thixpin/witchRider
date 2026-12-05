@@ -29,9 +29,18 @@ export interface Circle {
   r: number;
 }
 
+/** Axis-aligned rectangle in x/z (the baked map's flat ground). */
+export interface Rect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
 export interface TerrainShape {
   seed: number;
-  city: Circle;
+  /** Flat city ground at CITY_GROUND (the Yangon map). */
+  city: Rect;
   riverPhase: number;
   /** Mountains rise north of this z (north = -Z). */
   mountainsZ: number;
@@ -56,7 +65,8 @@ export function createHeightField(shape: TerrainShape): (x: number, z: number) =
     let h = 8 + 18 * fbm(x / 700, z / 700);
     const m = smoothstep(shape.mountainsZ + 150, shape.mountainsZ - 350, z);
     if (m > 0) h += m * (90 + 330 * ridged(x / 420, z / 420));
-    const c = 1 - smoothstep(shape.city.r - 40, shape.city.r + 100, Math.hypot(x - shape.city.x, z - shape.city.z));
+    const outside = Math.hypot(Math.max(shape.city.minX - x, 0, x - shape.city.maxX), Math.max(shape.city.minZ - z, 0, z - shape.city.maxZ));
+    const c = 1 - smoothstep(80, 450, outside);
     h = lerp(h, CITY_GROUND, c);
     const d = Math.abs(x - riverX(z, shape.riverPhase));
     h = lerp(VALLEY_FLOOR, h, smoothstep(60, 280, d));

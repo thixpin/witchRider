@@ -107,3 +107,4 @@ input[type='range'] { accent-color: var(--accent); }
 .controls-table th { text-align: left; color: var(--muted); font-weight: 600; }
 .controls-table th, .controls-table td { padding: 4px 12px 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
 .safety { margin: 4px 0 12px; padding-left: 20px; line-height: 1.5; }
+.attribution { font-size: 1rem; color: var(--muted); margin: 12px 0 0; }

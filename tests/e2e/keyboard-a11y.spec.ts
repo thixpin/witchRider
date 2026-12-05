@@ -32,7 +32,8 @@ test('menus, every setting and the Controls screen work with Tab, arrows, Enter 
 
   // Main menu: arrows move between entries, Enter opens one.
   await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
-  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+  // Play, Free Flight, Race, Time Trial, Ring Hunt, Settings, Controls, Calibration.
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
   await page.keyboard.press('Enter');
   const settings = page.getByRole('region', { name: 'Settings' });
@@ -66,7 +67,7 @@ test('menus, every setting and the Controls screen work with Tab, arrows, Enter 
 
   // Controls screen: reachable by keyboard, explains keys, camera gestures and seated safety; Esc returns.
   await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
-  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('button', { name: 'Controls' })).toBeFocused();
   await page.keyboard.press('Enter');
   const controls = page.getByRole('region', { name: 'Controls' });

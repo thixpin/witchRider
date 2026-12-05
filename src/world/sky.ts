@@ -1,3 +1,4 @@
+import { WORLD } from '../config/tuning';
 import * as THREE from 'three';
 import type { QualityPreset } from '../config/quality';
 import { range } from './prng';
@@ -10,7 +11,8 @@ export interface Cloud {
 }
 
 export function generateClouds(rng: () => number): Cloud[] {
-  return Array.from({ length: 40 }, () => ({ x: range(rng, -1800, 1800), y: range(rng, 420, 560), z: range(rng, -1800, 1800), scale: range(rng, 30, 80) }));
+  const spread = WORLD.half - 500;
+  return Array.from({ length: 120 }, () => ({ x: range(rng, -spread, spread), y: range(rng, 420, 560), z: range(rng, -spread, spread), scale: range(rng, 30, 80) }));
 }
 
 export const SKY_COLOR = 0x9ec9f0;

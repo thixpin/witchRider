@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hold, openGame, pageErrors, state } from '../support/game';
+import { holdSim, openGame, pageErrors, state } from '../support/game';
 
 test('keyboard-only Play: steer, pitch, pause and resume', async ({ page }) => {
   await openGame(page);
@@ -11,11 +11,11 @@ test('keyboard-only Play: steer, pitch, pause and resume', async ({ page }) => {
   await expect.poll(async () => (await state(page)).simTime).toBeGreaterThan(0.2);
 
   const before = (await state(page)).flight!;
-  await hold(page, 'KeyD', 800);
+  await holdSim(page, 'KeyD', 0.8);
   const afterTurn = (await state(page)).flight!;
   expect(afterTurn.yaw).toBeLessThan(before.yaw - 0.1);
 
-  await hold(page, 'KeyW', 1200);
+  await holdSim(page, 'KeyW', 1.2);
   const afterClimb = (await state(page)).flight!;
   expect(afterClimb.position.y).toBeGreaterThan(afterTurn.position.y + 2);
 
@@ -44,10 +44,10 @@ test('arrow keys steer and climb like A/D and W/S (FR-001)', async ({ page }) =>
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await state(page)).simTime).toBeGreaterThan(0.2);
   const before = (await state(page)).flight!;
-  await hold(page, 'ArrowLeft', 800);
+  await holdSim(page, 'ArrowLeft', 0.8);
   const turned = (await state(page)).flight!;
   expect(turned.yaw).toBeGreaterThan(before.yaw + 0.1);
-  await hold(page, 'ArrowUp', 1200);
+  await holdSim(page, 'ArrowUp', 1.2);
   expect((await state(page)).flight!.position.y).toBeGreaterThan(turned.position.y + 2);
   // The page does not scroll away from the game.
   expect(await page.evaluate(() => window.scrollY)).toBe(0);

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { Ring } from './course';
 
-const NEXT = 0xffc94d, UPCOMING = 0xbfe3ff, PASSED = 0x6b6b7a;
+const NEXT = 0xffc94d, UPCOMING = 0xbfe3ff;
 
-/** Ring meshes; the next ring is highlighted, passed rings are dimmed. */
+/** Ring meshes; the next ring is highlighted and passed rings disappear at once (FR-037). */
 export class RingMeshes {
   readonly group = new THREE.Group();
   private readonly meshes: THREE.Mesh<THREE.TorusGeometry, THREE.MeshStandardMaterial>[] = [];
@@ -26,12 +26,11 @@ export class RingMeshes {
   /** `next` = index of the next ring, or null when the route is complete. */
   setNext(next: number | null): void {
     this.meshes.forEach((mesh, i) => {
-      const color = next !== null && i === next ? NEXT : next === null || i < next ? PASSED : UPCOMING;
+      const color = next !== null && i === next ? NEXT : UPCOMING;
       mesh.material.color.setHex(color);
       mesh.material.emissive.setHex(color);
       mesh.material.emissiveIntensity = i === next ? 0.8 : 0.15;
-      mesh.material.transparent = next === null || i < next;
-      mesh.material.opacity = mesh.material.transparent ? 0.35 : 1;
+      mesh.visible = next !== null && i >= next;
     });
   }
 }

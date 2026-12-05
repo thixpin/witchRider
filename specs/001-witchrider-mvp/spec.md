@@ -95,7 +95,7 @@ A player explores a world with a city, a river valley, a forest and mountains, f
 
 1. **Given** a fixed world seed, **When** the world is generated twice, **Then** the scenery is identical.
 2. **Given** Free Flight, **When** the player flies, **Then** no timer is shown and rings are visible as an optional guided route.
-3. **Given** the spawn point, **When** the player follows the guided route, **Then** it passes through the city, river valley, forest and mountains.
+3. **Given** the spawn point, **When** the player follows the guided route, **Then** it weaves through Yangon streets (FR-037), and the forest, river valley and mountains are reachable by flying beyond the map's edges (amended with US10).
 
 ---
 
