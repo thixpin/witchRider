@@ -282,7 +282,7 @@ description: "Task list for WitchRider MVP"
 
 ### Implementation for User Story 8
 
-- [ ] T121 [P] [US8] Create `public/_headers` with the cache, CSP, Permissions-Policy, HSTS, `nosniff` and Referrer-Policy rules from research.md R-12 (add a `.task` `Content-Type` rule only if the smoke test shows it is needed) (FR-024)
+- [X] T121 [P] [US8] Create `public/_headers` with the cache, CSP, Permissions-Policy, HSTS, `nosniff` and Referrer-Policy rules from research.md R-12 (add a `.task` `Content-Type` rule only if the smoke test shows it is needed) (FR-024)
 - [X] T122 [P] [US8] Create `wrangler.toml` (`name = "witchrider"`, `pages_build_output_dir = "dist"`, `compatibility_date`), add pinned `wrangler` devDependency, and add scripts `deploy` (`wrangler pages deploy dist --project-name=witchrider --branch=main`) and `deploy:preview` in `package.json` (FR-023)
 - [X] T123 [P] [US8] Write `scripts/check-pages-limits.mjs`: walk `dist/`, fail with a clear message if file count > 20,000 or any file > 25 MiB, print totals; run it after the build and before artifact upload in the CI verify job (FR-023, FR-025, SC-010)
 - [ ] T124 [US8] Add `deploy-preview` and `deploy-production` jobs to `.github/workflows/ci.yml` per contracts/deployment.md: need `verify`; download the `dist` artifact; `npx wrangler pages deploy` with `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets; preview only for same-repo PRs, posting the preview URL as a PR comment; production only on push to `main` in the `production` environment, then `npm run test:smoke` against https://witchrider.thixpin.me; `concurrency` per ref; actions pinned to commit SHAs (FR-023, SC-008; depends on T010, T120, T122, T123)
