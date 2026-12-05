@@ -46,8 +46,10 @@ test('preview in the default corner, follows mirror, corner choice persists, off
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await expectCorner(page, 'top-left');
 
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('witchrider:settings') ?? 'null') as { data: { cameraPreview: string } } | null);
-  expect(stored?.data.cameraPreview).toBe('top-left');
+  // Settings are written after a short debounce.
+  await expect
+    .poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem('witchrider:settings') ?? 'null') as { data: { cameraPreview: string } } | null)?.data.cameraPreview))
+    .toBe('top-left');
 
   await page.keyboard.press('Escape');
   await select.click();
