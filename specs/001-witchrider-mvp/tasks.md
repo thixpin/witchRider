@@ -173,7 +173,7 @@ description: "Task list for WitchRider MVP"
 ### Tests for User Story 4
 
 - [X] T078 [P] [US4] Write `tests/unit/world-seed.test.ts`: same seed → identical hash of generated instance transforms; different seed → different hash (FR-004)
-- [ ] T079 [P] [US4] Write `tests/unit/course.test.ts`: ring indices contiguous from 0; every ring inside bounds and clear of colliders; guided route passes city, river valley, forest and mountains
+- [X] T079 [P] [US4] Write `tests/unit/course.test.ts`: ring indices contiguous from 0; every ring inside bounds and clear of colliders; guided route passes city, river valley, forest and mountains
 - [ ] T080 [P] [US4] Write `tests/e2e/free-flight-keyboard.spec.ts`: Free Flight starts from the menu, flies with keyboard only, shows no timer, and pauses/resumes with Esc/Enter (FR-004, constitution II)
 
 ### Implementation for User Story 4
