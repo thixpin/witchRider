@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CAPE_ROWS, capeOffsets, riderPose } from './rider-animation';
+import { CAPE_ROWS, capeOffsets, riderPose } from '../flight/rider-animation';
 
 const CAPE_WIDTH = 0.6;
 const CAPE_LENGTH = 1.05;

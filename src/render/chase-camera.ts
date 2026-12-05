@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { CAMERA } from '../config/tuning';
-import { fovFor, shakeFor } from './effects';
+import { fovFor, shakeFor } from '../flight/effects';
 import type { ChaseDistance } from '../persistence/settings-schema';
-import { forward, type Vec3 } from './flight-state';
+import { forward, type Vec3 } from '../flight/flight-state';
 
 export interface CameraPose {
   position: Vec3;
