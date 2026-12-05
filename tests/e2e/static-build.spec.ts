@@ -47,8 +47,16 @@ test('built site under the production CSP loads the menu and the real pose model
   await instrumentCamera(page);
   await page.goto('/?test=1');
   await expect(page.getByRole('heading', { name: 'WitchRider' })).toBeVisible();
-  // The CSP is really enforced: eval is blocked (no 'unsafe-eval').
-  expect(await page.evaluate("(() => { try { return String(eval('1')); } catch { return 'blocked'; } })()")).toBe('blocked');
+  // The CSP is really enforced: an injected inline script is blocked and reported.
+  const inline = await page.evaluate(async () => {
+    const violated = new Promise<string>((resolve) => document.addEventListener('securitypolicyviolation', (e) => resolve(e.violatedDirective), { once: true }));
+    const script = document.createElement('script');
+    script.textContent = 'window.__inlineRan = true;';
+    document.head.append(script);
+    const directive = await Promise.race([violated, new Promise<string>((r) => setTimeout(() => r('none'), 1000))]);
+    return { ran: '__inlineRan' in window, directive };
+  });
+  expect(inline).toEqual({ ran: false, directive: expect.stringMatching(/^script-src/) as unknown });
   problems.length = 0;
   await page.getByRole('button', { name: 'Calibration' }).click();
   await page.getByRole('button', { name: 'Turn on camera' }).click();
