@@ -201,7 +201,7 @@ description: "Task list for WitchRider MVP"
 ### Tests for User Story 5
 
 - [X] T090 [P] [US5] Write `tests/unit/ring-crossing.test.ts`: segment `prevPos → pos` crossing the next ring's plane inside its radius in the normal direction counts once; outside radius or reaching a later ring first sets `missedRing`; later rings never count until the missed ring is passed (FR-005, SC-001)
-- [ ] T091 [P] [US5] Write `tests/unit/race-state.test.ts`: `countdown → running ⇄ paused → finished`; timer starts at countdown end; paused time excluded; restart returns to `countdown`
+- [X] T091 [P] [US5] Write `tests/unit/race-state.test.ts`: `countdown → running ⇄ paused → finished`; timer starts at countdown end; paused time excluded; restart returns to `countdown`
 - [ ] T092 [P] [US5] Write `tests/integration/course-run.test.ts`: an autopilot in `tests/support/autopilot.ts` producing keyboard `ControlState` completes the seeded course with every ring counted exactly once, in order (SC-001)
 - [ ] T093 [P] [US5] Write `tests/e2e/race-keyboard.spec.ts`: Race → countdown → autopilot key presses complete the course → results screen → Restart (SC-001). Software-rendered CI cannot fly the full ~7 km route in reasonable time, so e2e uses `?test=1&rings=3` (e2e builds only, own course id) and T092 proves the full seeded course
 
