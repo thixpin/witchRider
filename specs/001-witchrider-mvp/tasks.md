@@ -346,7 +346,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T154 [P] Write `tests/unit/map-spots.test.ts`: with all chunks loaded, every ring spot's ring, every gem and the baked race course keep ≥ 3 m from all colliders (incl. landmarks), course rings meet FR-029, narrow flags match R-18 (FR-036 – FR-038, FR-040, SC-012)
 - [ ] T155 Implement `src/world/yangon-map.ts` (pure: types, validation, chunk → colliders, landmark colliders, ring sizing) (depends on T150, T153)
 - [X] T156 [P] Write `tests/unit/map-streamer.test.ts`: required 3 × 3 set, prefetch ahead along heading, eviction distance, load order, hold rule (FR-033)
-- [ ] T157 Implement `src/world/map-streamer.ts` (pure scheduling) (depends on T156)
+- [X] T157 Implement `src/world/map-streamer.ts` (pure scheduling) (depends on T156)
 - [X] T158 [P] Write `tests/unit/map-cache.test.ts` with fake Cache Storage and fetch: matching hash → no request; changed or new hash → fetch, verify, store; mismatch → not stored; prune removed chunks; no Cache Storage → plain fetch (FR-034, SC-011)
 - [X] T159 Implement `src/persistence/map-cache.ts` (depends on T158)
 - [ ] T160 Rebuild the world: 12 km bounds, flat map area, outskirts forest / river valley / mountains, water, chunk meshes with instanced styled buildings and canvas facade textures (`src/world/city-chunks.ts`, `src/world/facades.ts`), landmark geometry (`src/world/landmarks.ts`); update world-seed and bounds tests (FR-004, FR-032, FR-035, FR-039, FR-040)
