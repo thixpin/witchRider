@@ -227,6 +227,10 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **FR-025**: Hosting and CI/CD MUST cost $0 per month: Cloudflare Pages Free plan with no paid add-ons, no Pages Functions or Workers, no Cloudflare Web Analytics, and GitHub Actions within the free allowance. Deployment credentials MUST be stored only as GitHub Actions secrets with the least permissions needed.
 - **FR-022**: The project MUST keep an implementation status document and a requirement-to-test traceability table up to date, and MUST record measured performance (device, browser, quality, average and 95th-percentile frame time, inference time and rate) or mark it as unmeasured.
 - **FR-026**: During camera-controlled flight the system MUST offer a mini camera preview (picture-in-picture) in a selectable corner: top-left, top-right, bottom-left, bottom-right, or off (default bottom-right). It MUST follow the preview mirror setting, show frames only from the in-memory camera stream (never stored or uploaded), and be removed as soon as the camera or the flight stops. The corner is a persisted setting.
+- **FR-027**: The rider MUST read as a dynamic broom flyer: leaning forward, both hands on the broom handle, legs straddling it, a pointed hat and a cape that streams back and flutters more with speed, with the rider and broom banking and rolling into turns. The design MUST be original (no characters, logos or color schemes from existing franchises).
+- **FR-028**: Flight MUST feel fast: cruise speeds Slow 30, Normal 42 and Fast 55 m/s, boost 75 m/s, with a speed-based field of view that starts widening from slow cruise (still within FR-015 limits), speed lines and camera shake (both off with reduced motion).
+- **FR-029**: Course rings MUST sit low, weaving between buildings and trees: each ring's lowest point is 3–12 m above the ground below it when a clear spot exists near its waypoint, every ring keeps at least 3 m from any obstacle, and the straight path between consecutive rings keeps at least 4 m from any obstacle.
+- **FR-030**: The site MUST show an original favicon served from its own origin.
 
 ### Key Entities
 

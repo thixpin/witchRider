@@ -121,3 +121,10 @@ Phase 0 decisions for [plan.md](./plan.md). Each entry: Decision / Rationale / A
   - No Pages Functions, Workers, KV, R2, D1, Web Analytics, Zaraz or paid add-ons. No Cloudflare Web Analytics also keeps constitution I (no telemetry).
   - GitHub Actions: free for public repositories; for a private repository the workflow is sized for the 2,000 free minutes a month (Chromium only, cached dependencies and browsers, cancelled superseded runs).
 - **Rationale**: Turns "$0/month" into checks that fail early instead of a bill later.
+
+## R-16 Rider, speed and low course (added 2026-12-05)
+
+- **Decision**: Procedural rider (no model files): forward-leaning torso, arms to the handle, straddling legs, pointed hat, a segmented cape whose vertices are animated each frame (lift and flutter grow with speed). The animation maths lives in a pure function (`src/flight/rider-animation.ts`) so it is unit-tested without Three.js. Body and broom roll with the visual bank.
+- **Speeds**: min 10, cruise 30/42/55, boost 75 m/s; acceleration 18 m/s²; max turn rate 80°/s (speed-dependent factor unchanged) so tighter low courses stay flyable. FOV widening starts at slow cruise; caps stay +15° (+5° reduced motion).
+- **Course**: for each waypoint, search candidate ring centres (lowest height first, then up to 80 m sideways) with the ring bottom 4 m above the highest nearby ground, accepting the first that is ≥ 3 m from every obstacle and whose straight path from the previous ring keeps ≥ 4 m clearance. If none exists, raise in 5 m steps. City rings follow the open avenue and cross streets; forest rings find gaps between trees.
+- **Rationale**: Low rings among buildings and trees give the sense of speed the player asked for; the clearance rules keep every course flyable and are checked in unit tests for several seeds and by the autopilot run (SC-001).
