@@ -51,7 +51,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   position: absolute; background: rgba(10, 8, 25, 0.7); border-radius: 8px; padding: 8px 12px; line-height: 1.5;
 }
 .hud-tl { top: 16px; left: 16px; }
-.hud-tr { top: 16px; right: 16px; text-align: right; }
+.hud-tr { top: 16px; right: 16px; text-align: right; white-space: pre-line; }
+.hud-tr[hidden] { display: none; }
 .hud-center { top: 30%; left: 50%; transform: translateX(-50%); font-size: 1.5rem; color: var(--warn); text-align: center; }
 .hud-center:empty { display: none; }
 .hud-bottom { bottom: 16px; left: 50%; transform: translateX(-50%); }
