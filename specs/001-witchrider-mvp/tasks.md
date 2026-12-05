@@ -211,7 +211,7 @@ description: "Task list for WitchRider MVP"
 - [X] T095 [P] [US5] Implement `RaceState` per data-model.md in `src/gameplay/race-state.ts`
 - [X] T096 [US5] Implement Race mode (countdown, crossing → next ring, missed-ring flag, update `respawnPoint` on each crossing, finish) in `src/gameplay/race-mode.ts`, and enable the Race entry in `src/ui/main-menu.ts` (depends on T094, T095; FR-005, FR-020)
 - [X] T097 [P] [US5] Implement countdown overlay with `aria-live` in `src/ui/countdown.ts`
-- [ ] T098 [P] [US5] Implement results screen (time, Restart, Menu) in `src/ui/results.ts`
+- [X] T098 [P] [US5] Implement results screen (time, Restart, Menu) in `src/ui/results.ts`
 - [ ] T099 [US5] Add timer, ring progress, next-ring direction and distance, and "Missed ring – turn back" message to `src/ui/hud.ts` (FR-016)
 
 **Checkpoint**: Race playable end to end; T090–T093 pass

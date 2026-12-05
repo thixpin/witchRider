@@ -79,3 +79,4 @@ button[aria-pressed='true'] { border-color: var(--accent); }
 .pip[data-corner='bottom-left'] { bottom: 16px; left: 16px; }
 .pip[data-corner='bottom-right'] { bottom: 16px; right: 16px; }
 .countdown { position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%); font-size: 6rem; font-weight: 700; color: var(--accent); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); pointer-events: none; }
+.result-time { font-size: 2rem; color: var(--text); font-variant-numeric: tabular-nums; }

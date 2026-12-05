@@ -4,7 +4,7 @@ export interface Screen {
   readonly id: string;
   readonly element: HTMLElement;
   /** Spoken title when the screen opens. */
-  readonly title: string;
+  title: string;
   onShow?(): void;
   onHide?(): void;
 }

@@ -24,6 +24,7 @@ import { announce } from '../ui/a11y';
 import { Hud } from '../ui/hud';
 import { createMainMenu, type MainMenu, type MenuItem } from '../ui/main-menu';
 import { createPauseMenu, type PauseMenu } from '../ui/pause-menu';
+import { createResultsScreen, type ResultsScreen } from '../ui/results';
 import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
 import { FreeFlight, bearingArrow } from '../gameplay/free-flight';
 import { RaceMode } from '../gameplay/race-mode';
@@ -72,6 +73,7 @@ export class Game {
   private readonly wizard: CalibrationWizard;
   private readonly cameraError: CameraErrorScreen;
   private readonly trackingPause: TrackingPause;
+  private readonly results: ResultsScreen;
   private cameraCalibrated = false;
   private frameMs = 0;
 
@@ -109,8 +111,10 @@ export class Game {
       },
     });
     if (this.storageNotice) this.menu.setNote(this.storageNotice);
+    this.results = createResultsScreen({ restart: () => this.restart(), menu: () => this.toMenu() });
     this.router.register(this.menu);
     this.router.register(this.pauseMenu);
+    this.router.register(this.results);
 
     const loader = e2ePoseLoader() ?? (() => import('../tracking/pose-landmarker').then((m) => m.loadPoseLandmarker()));
     this.webcam = new WebcamProvider(loader, this.settings, this.keyboard);
@@ -358,7 +362,7 @@ export class Game {
     if (e.code !== 'Escape' || !this.mode) return;
     e.preventDefault();
     // Only a deliberate Resume leaves the tracking-loss pause.
-    if (this.router.active === 'tracking-pause') return;
+    if (this.router.active === 'tracking-pause' || this.router.active === 'results') return;
     if (this.paused) this.resume();
     else this.pause();
   }
@@ -410,10 +414,11 @@ export class Game {
     const race = this.race;
     if (!race) return;
     this.paused = true;
-    this.pauseMenu.setMessage(`Finished in ${(race.state.elapsedMs / 1000).toFixed(1)} s.`);
-    this.pauseMenu.setResumeEnabled(false);
-    this.pauseMenu.setPreviewOption(null);
-    this.router.show('pause');
+    this.control.useKeyboard();
+    this.keyboard.stop();
+    this.syncPip();
+    this.results.setResults({ title: 'Race complete', timeMs: race.state.elapsedMs, notes: [`All ${race.rings.length} rings passed in order.`] });
+    this.router.show('results');
   }
 
   private draw(alpha: number, frameDt: number): void {
