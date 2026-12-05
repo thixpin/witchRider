@@ -89,7 +89,7 @@ description: "Task list for WitchRider MVP"
 - [X] T037 [P] [US1] Implement chase camera (damping, look-ahead, distance from the `chaseDistance` setting, speed-based FOV change of at most 15° above base, `reducedMotion` flag limiting FOV change to 5° and disabling shake) in `src/flight/chase-camera.ts` (FR-015)
 - [X] T038 [P] [US1] Implement procedural rider and broom mesh animated by bank/pitch in `src/flight/rider-model.ts`
 - [X] T039 [P] [US1] Create a placeholder scene (ground plane, a few box obstacles, lighting) in `src/world/placeholder-scene.ts` (replaced in US4)
-- [ ] T040 [P] [US1] Implement main menu with Play, Free Flight, Race, Time Trial, Settings, Controls, Calibration (unbuilt entries shown disabled) in `src/ui/main-menu.ts` (FR-020)
+- [X] T040 [P] [US1] Implement main menu with Play, Free Flight, Race, Time Trial, Settings, Controls, Calibration (unbuilt entries shown disabled) in `src/ui/main-menu.ts` (FR-020)
 - [ ] T041 [P] [US1] Implement pause menu (Resume, Restart, Menu; Enter resumes) in `src/ui/pause-menu.ts`
 - [ ] T042 [P] [US1] Implement HUD base (speed, altitude, heading, pause indicator, boundary warning) in `src/ui/hud.ts` (FR-016)
 - [ ] T043 [US1] Wire loop, provider, simulation, camera, renderer, menus and visibility pause in `src/app/game.ts` and `src/main.ts` (depends on T018, T031–T042)
