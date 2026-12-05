@@ -1,0 +1,61 @@
+# Implementation status
+
+Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were actually run are recorded here.
+
+## Progress
+
+| Phase | Tasks | Status |
+|---|---|---|
+| 1 Setup | T001–T010 | done |
+| 2 Foundational | T011–T025 | done |
+| 3 US1 Keyboard flight | T026–T043 | done |
+| 4 US2 Camera setup | T044–T068 | done |
+| 5 US3 Tracking loss | T069–T077 | done; camera control drives flight after calibration |
+| Added: FR-026 camera mini preview | T141–T142 | done |
+| 6 US4 Exploration | T078–T089 | done: seeded world (terrain, city, river valley, forest, mountains, sky, rings), Free Flight |
+
+## Check results
+
+| Date | Command | Result |
+|---|---|---|
+| 2026-12-05 | `npm run lint`, `npm run typecheck` | pass |
+| 2026-12-05 | `npm test` (Vitest) | 7 files, 38 tests pass |
+| 2026-12-05 | `npm run test:e2e` (Playwright, Chromium headless, SwiftShader) | 1 test pass (keyboard-flight) |
+| 2026-12-05 | `npm run build` | pass; production bundle has no `__witchrider` test hook |
+| 2026-12-05 | Phase 4: `npm run lint`, `npm run typecheck` | pass |
+| 2026-12-05 | Phase 4: `npm test` | 14 files, 84 tests pass |
+| 2026-12-05 | Phase 4: `npm run test:e2e` | 10 tests pass (keyboard-flight, camera-failure ×5, camera-lifecycle ×3, camera-calibration) with fake media and the e2e pose stub |
+| 2026-12-05 | Phase 4: `npm run build` | pass; MediaPipe in a lazy chunk (154 kB); no `__witchrider` or `__poseStubValue` in `dist/` |
+
+| 2026-12-05 | Phase 5: `npm run lint`, `npm run typecheck`, `npm run build` | pass; no test hooks in `dist/` |
+| 2026-12-05 | Phase 5: `npm test` | 17 files, 108 tests pass (incl. tracking-status, stale-samples, loss-no-acceleration) |
+| 2026-12-05 | Phase 5: `npm run test:e2e` | 12 tests pass; camera-flight and camera-calibration repeated 5× each, all pass |
+| 2026-12-05 | FR-026: `npm test` | 18 files, 114 tests pass; only `world-seed.test.ts` (T078, written test-first for Phase 6) fails to import |
+| 2026-12-05 | FR-026: `npm run test:e2e` | 15 tests pass, incl. camera-pip ×3 |
+| 2026-12-05 | FR-026: `npm run lint`, `npm run typecheck` | pass except `tests/unit/world-seed.test.ts` (missing Phase 6 module) |
+| 2026-12-05 | FR-026: `npm run build` | pass; `dist/` has no `window.__witchrider` hook or pose stub (only the `__witchrider_probe__` storage probe key) |
+| 2026-12-05 | Phase 6: `npm run lint`, `npm run typecheck`, `npm run build`, `check-pages-limits` | pass (8 files, ~21.8 MB) |
+| 2026-12-05 | Phase 6: `npm test` | 21 files, 141 tests pass (world seed hash, course validity for 3 seeds) |
+| 2026-12-05 | Phase 6: `npm run test:e2e` | 17 tests pass |
+
+## Deployment
+
+| Date | Check | Result |
+|---|---|---|
+| 2026-12-05 | GitHub secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (repository and `production` environment) | present (names only checked) |
+| 2026-12-05 | `dig @1.1.1.1 witchrider.thixpin.me` | resolves (Cloudflare zone, proxied); HTTPS certificate valid, HTTP → HTTPS 301; origin 522 until first deploy |
+| 2026-12-05 | `https://witchrider.pages.dev` | HTTP 522 (no deployment yet) |
+| 2026-12-05 | `actionlint .github/workflows/ci.yml` | pass; deploy jobs not yet run on GitHub (unverified) |
+| 2026-12-05 | `tests/e2e/static-build.spec.ts` (production CSP applied in browser) | pass: CSP enforced, menu and real pose model work |
+
+## Hardware and performance
+
+Physical camera checks: unverified. Performance: unmeasured. See `docs/manual-camera-checklist.md` and `docs/performance.md` once created.
+
+## Known limitations
+
+- Settings now load from storage on start, but only the camera preview corner is saved so far; full settings persistence (debounced writes, Settings screen) is T110–T111.
+- Main bundle is ~579 kB (Three.js); Vite warns about chunk size. Not yet optimised.
+- Real MediaPipe model loading is covered by `tests/e2e/camera-model.spec.ts` (fake camera, headless Chromium): model and WASM load with HTTP 200 from this origin, `.wasm` is `application/wasm`, inference runs, no console errors. Pose accuracy with a real camera and person: unverified.
+- Inference runs on the main thread; the optional worker (R-02) is deferred, its benefit unmeasured.
+- Prop marker detection exists (`src/tracking/marker-detector.ts`) but is not wired (T140); pitch uses wrists (FR-012 fallback).

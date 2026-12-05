@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test';
+import { hold, openGame, pageErrors, state } from '../support/game';
+
+test('keyboard-only Play: steer, pitch, pause and resume', async ({ page }) => {
+  await openGame(page);
+
+  // The first menu item is focused: Enter selects Play.
+  await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await state(page)).mode).toBe('play');
+  await expect.poll(async () => (await state(page)).simTime).toBeGreaterThan(0.2);
+
+  const before = (await state(page)).flight!;
+  await hold(page, 'KeyD', 800);
+  const afterTurn = (await state(page)).flight!;
+  expect(afterTurn.yaw).toBeLessThan(before.yaw - 0.1);
+
+  await hold(page, 'KeyW', 1200);
+  const afterClimb = (await state(page)).flight!;
+  expect(afterClimb.position.y).toBeGreaterThan(afterTurn.position.y + 2);
+
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await state(page)).paused).toBe(true);
+  await expect(page.getByRole('button', { name: 'Resume' })).toBeFocused();
+  const paused = await state(page);
+  await page.waitForTimeout(500);
+  const stillPaused = await state(page);
+  expect(stillPaused.simTime).toBe(paused.simTime);
+  expect(stillPaused.flight).toEqual(paused.flight);
+
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await state(page)).paused).toBe(false);
+  const resumed = await state(page);
+  // Resumes from the paused state, not from a reset.
+  expect(resumed.simTime).toBeGreaterThanOrEqual(paused.simTime);
+  expect(resumed.simTime - paused.simTime).toBeLessThan(0.5);
+  await expect.poll(async () => (await state(page)).simTime).toBeGreaterThan(paused.simTime + 0.2);
+
+  expect(pageErrors(page)).toEqual([]);
+});

@@ -10,7 +10,7 @@ Produced by every `InputProvider`; consumed only by the flight simulation. See [
 |---|---|---|
 | steer | number | [-1, 1]; negative = player's left |
 | pitch | number | [-1, 1]; positive = climb |
-| throttle | number | [0, 1]; camera provider uses cruise preset |
+| throttle | number | [0, 1]; camera provider uses the cruise speed preset |
 | boost | boolean | keyboard only in MVP |
 | brake | boolean | |
 | confidence | number | [0, 1]; keyboard = 1 |
@@ -36,7 +36,7 @@ Produced by every `InputProvider`; consumed only by the flight simulation. See [
 | Field | Type | Rules |
 |---|---|---|
 | neutralLean, neutralPitch | number | captured from neutral sample |
-| leftRange, rightRange, upRange, downRange | number | each must exceed 2× dead zone and stay under a comfort cap; otherwise the sample is rejected and re-requested |
+| leftRange, rightRange, upRange, downRange | number | each must exceed 2× dead zone and stay under the comfort cap (lean ≤ 20° from neutral; hand travel ≤ 0.6 × torso length, research R-03); otherwise the sample is rejected and re-requested |
 | torsoLength | number | used for normalization and reliability check |
 | pitchSource | `'wrist' \| 'marker'` | |
 | createdAt | number | |
@@ -50,8 +50,9 @@ Not persisted: it is derived from body landmarks (Principle I). Recalibration is
 | position | Vec3 (m) | clamped to world bounds (R-08) |
 | velocity | Vec3 (m/s) | |
 | yaw, pitch, bank | number (rad) | pitch ±35°, bank ±45° |
-| speed | number | 0..maxBoostSpeed; never increases while status ∈ {stale, lost} |
+| speed | number | 0..maxBoostSpeed; never increases while status ∈ {stale, lost, resumable} |
 | invulnerableUntil | number | sim time after respawn |
+| respawnPoint | transform | last ring passed in the current run (any mode), else spawn |
 | recentHits | number[] | sim times of collisions in last 3 s |
 
 ## World / Course
@@ -73,13 +74,12 @@ Not persisted: it is derived from body landmarks (Principle I). Recalibration is
 | elapsedMs | number | excludes paused time |
 | missedRing | boolean | set on miss, cleared on valid crossing of `nextRing` |
 | valid | boolean | false if debug/tuning overrides were used |
-| lastRespawnRing | number | |
 
 State: `countdown → running ⇄ paused → finished`; restart returns to `countdown`.
 
 ## Settings (persisted)
 
-quality, cameraDeviceId, mirrorPreview, sensitivity, deadZone, smoothing, cruisePreset, reducedMotion, masterVolume, effectsVolume, muted, controlMode (`keyboard \| camera`), showDebug. Each field is range-validated; invalid fields reset to defaults individually.
+quality, controlMode (`keyboard \| camera`; a saved preference only, it never grants camera consent, and keyboard is active after reload until the player opts in again), cameraDeviceId, mirrorPreview, cameraPreview (flight mini preview corner: `top-left \| top-right \| bottom-left \| bottom-right \| off`, default `bottom-right`, FR-026), sensitivity, deadZone, smoothing, cruisePreset (cruise speed preset: `slow \| normal \| fast`), chaseDistance (near / normal / far), reducedMotion, showDebug, masterVolume, effectsVolume, muted. Each field is range-validated; invalid fields reset to defaults individually.
 
 ## BestTimes (persisted)
 

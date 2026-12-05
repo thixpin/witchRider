@@ -1,0 +1,435 @@
+import * as THREE from 'three';
+import { QUALITY } from '../config/quality';
+import { FLIGHT, SIM, WORLD } from '../config/tuning';
+import { ChaseCamera } from '../flight/chase-camera';
+import { CollisionWorld } from '../flight/collision';
+import { applyBounds } from '../flight/bounds';
+import { createFlightState, type FlightState } from '../flight/flight-state';
+import { resolveMotion } from '../flight/respawn';
+import { RiderModel } from '../flight/rider-model';
+import { step } from '../flight/step';
+import type { TrackingStatus } from '../input/control-state';
+import type { InputProvider } from '../input/input-provider';
+import { KeyboardProvider } from '../input/keyboard-provider';
+import { WebcamProvider } from '../input/webcam-provider';
+import { DEFAULT_SETTINGS, validateSettings, type Settings } from '../persistence/settings-schema';
+import { STORAGE_KEYS, VersionedStorage, browserStorage, type StorageNotice } from '../persistence/storage';
+import { createCalibrationWizard, type CalibrationWizard } from '../ui/calibration-wizard';
+import { createCameraErrorScreen, type CameraErrorScreen } from '../ui/camera-error';
+import { CameraPip, nextPreviewCorner, previewCornerLabel, shouldShowPip } from '../ui/camera-pip';
+import { createConsentScreen } from '../ui/consent-screen';
+import { createDebugPanel } from '../ui/debug-panel';
+import { announce } from '../ui/a11y';
+import { Hud } from '../ui/hud';
+import { createMainMenu, type MainMenu, type MenuItem } from '../ui/main-menu';
+import { createPauseMenu, type PauseMenu } from '../ui/pause-menu';
+import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
+import { FreeFlight, bearingArrow } from '../gameplay/free-flight';
+import { buildWorld, generateWorldLayout, type BuiltWorld, type WorldLayout } from '../world/world';
+import { browserCapabilities } from './capabilities';
+import { ControlSwitch } from './control-switch';
+import { GameLoop } from './game-loop';
+import { e2ePoseLoader } from './pose-stub';
+import { Renderer } from './renderer';
+import { ScreenRouter } from './screens';
+import { installTestHook } from './test-hook';
+import { watchVisibility } from './visibility';
+
+export type Mode = 'play' | 'free' | 'race' | 'trial';
+
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** Owns the loop and wires input → simulation → rendering → UI. */
+export class Game {
+  private storageNotice = '';
+  private readonly storage = new VersionedStorage(browserStorage, (n) => this.onStorageNotice(n));
+  private readonly settings: Settings = this.storage.load(STORAGE_KEYS.settings, (d) => validateSettings(d).settings, { ...DEFAULT_SETTINGS });
+  private readonly pip = new CameraPip();
+  private readonly renderer: Renderer;
+  private readonly scene = new THREE.Scene();
+  private readonly chase = new ChaseCamera();
+  private readonly rider = new RiderModel();
+  private readonly layout: WorldLayout;
+  private readonly world: BuiltWorld;
+  private free: FreeFlight | null = null;
+  private readonly collision: CollisionWorld;
+  private readonly keyboard = new KeyboardProvider(window);
+  private provider: InputProvider = this.keyboard;
+  private readonly router: ScreenRouter;
+  private readonly menu: MainMenu;
+  private readonly pauseMenu: PauseMenu;
+  private readonly hud = new Hud();
+  private readonly loop: GameLoop;
+  private readonly webcam: WebcamProvider;
+  private readonly control: ControlSwitch;
+  private readonly wizard: CalibrationWizard;
+  private readonly cameraError: CameraErrorScreen;
+  private readonly trackingPause: TrackingPause;
+  private cameraCalibrated = false;
+  private frameMs = 0;
+
+  private mode: Mode | null = null;
+  private paused = false;
+  private warning = false;
+  private prev: FlightState | null = null;
+  private curr: FlightState | null = null;
+  private menuTime = 0;
+
+  constructor(canvas: HTMLCanvasElement, overlay: HTMLElement) {
+    this.renderer = new Renderer(canvas, this.settings.quality);
+    this.layout = generateWorldLayout(WORLD.seed);
+    this.world = buildWorld(this.layout, this.settings.quality);
+    this.collision = new CollisionWorld(this.world.colliders);
+    this.scene.background = this.world.background;
+    this.scene.fog = new THREE.FogExp2(this.world.background, QUALITY[this.settings.quality].fogDensity);
+    this.scene.add(this.world.group, this.rider.root);
+    this.chase.setFar(QUALITY[this.settings.quality].drawDistance);
+    this.chase.setDistance(this.settings.chaseDistance);
+    this.chase.reducedMotion = this.settings.reducedMotion;
+
+    overlay.append(this.hud.element, this.pip.element);
+    this.router = new ScreenRouter(overlay);
+    this.menu = createMainMenu((item) => this.onMenu(item));
+    this.pauseMenu = createPauseMenu({
+      resume: () => this.resume(),
+      restart: () => this.restart(),
+      menu: () => this.toMenu(),
+      previewNext: () => {
+        this.settings.cameraPreview = nextPreviewCorner(this.settings.cameraPreview);
+        this.storage.save(STORAGE_KEYS.settings, this.settings);
+        this.pauseMenu.setPreviewOption(previewCornerLabel(this.settings.cameraPreview));
+      },
+    });
+    if (this.storageNotice) this.menu.setNote(this.storageNotice);
+    this.router.register(this.menu);
+    this.router.register(this.pauseMenu);
+
+    const loader = e2ePoseLoader() ?? (() => import('../tracking/pose-landmarker').then((m) => m.loadPoseLandmarker()));
+    this.webcam = new WebcamProvider(loader, this.settings, this.keyboard);
+    this.control = new ControlSwitch(this.webcam);
+    this.webcam.onStatusChange((status) => this.onTrackingStatus(status));
+    this.trackingPause = createTrackingPause({
+      resume: () => this.resumeTracking(),
+      keyboard: () => this.switchToKeyboard(),
+      menu: () => this.toMenu(),
+    });
+    this.router.register(this.trackingPause);
+    this.router.register(
+      createConsentScreen({
+        accept: () => {
+          this.control.grantConsent();
+          void this.startCalibration();
+        },
+        keyboard: () => this.useKeyboard(),
+        menu: () => this.toMenu(),
+      }),
+    );
+    const debug = createDebugPanel(() => ({ status: this.webcam.currentStatus, frameMs: this.frameMs, markers: 'off (no marker colors set)' }));
+    this.wizard = createCalibrationWizard(
+      {
+        snapshot: () => this.webcam.snapshot(),
+        setProfile: (p) => {
+          this.webcam.setProfile(p);
+          this.cameraCalibrated = false;
+        },
+        done: () => {
+          this.webcam.confirm();
+          this.cameraCalibrated = true;
+          // Consent was given this session, so the camera preference takes effect now.
+          this.settings.controlMode = 'camera';
+          this.toMenu();
+        },
+        keyboard: () => this.useKeyboard(),
+        menu: () => this.toMenu(),
+        resumeCamera: () => void this.startCamera(),
+        deadZone: () => this.settings.deadZone,
+        mirror: () => this.settings.mirrorPreview,
+        setMirror: (on) => (this.settings.mirrorPreview = on),
+        debugVisible: () => this.settings.showDebug,
+        setDebugVisible: (on) => (this.settings.showDebug = on),
+      },
+      debug,
+    );
+    this.wizard.setVideo(this.webcam.camera.video);
+    this.cameraError = createCameraErrorScreen({ keyboard: () => this.useKeyboard(), retry: () => void this.startCalibration() });
+    this.router.register(this.wizard);
+    this.router.register(this.cameraError);
+
+    this.loop = new GameLoop(SIM.dt, SIM.maxCatchUpSteps, (dt) => this.tick(dt), (alpha, frameDt) => this.draw(alpha, frameDt));
+    window.addEventListener('keydown', (e) => this.onKeyDown(e));
+    watchVisibility((e) => {
+      if (e === 'pause' && this.mode && !this.paused) this.pause('Paused while the page was hidden.');
+      if (e === 'release-camera' && this.control.release() && this.router.active === 'calibration') this.wizard.setPhase('paused');
+    });
+    installTestHook(() => this.snapshot());
+  }
+
+  start(): void {
+    this.toMenu();
+    this.loop.start();
+  }
+
+  private onMenu(item: MenuItem): void {
+    if (item === 'play') this.begin('play');
+    if (item === 'free') this.begin('free');
+    if (item === 'calibration') {
+      const camera = browserCapabilities(true).camera;
+      if (!camera.available) {
+        this.cameraError.setError(camera.error, camera.reason);
+        this.router.show('camera-error');
+      } else if (this.control.consented) {
+        void this.startCalibration();
+      } else {
+        this.router.show('consent');
+      }
+    }
+  }
+
+  private async startCalibration(): Promise<void> {
+    this.wizard.reset();
+    this.router.show('calibration');
+    await this.startCamera();
+  }
+
+  private async startCamera(): Promise<void> {
+    this.wizard.setPhase('loading');
+    try {
+      await this.control.startCamera();
+    } catch {
+      // The status listener shows the camera error screen.
+      return;
+    }
+    if (this.router.active === 'calibration' && this.webcam.currentStatus !== 'inactive') this.wizard.setPhase('ready');
+  }
+
+  private useKeyboard(): void {
+    this.settings.controlMode = 'keyboard';
+    this.control.useKeyboard();
+    this.toMenu();
+  }
+
+  private cameraFlight(): boolean {
+    return this.settings.controlMode === 'camera' && this.control.consented && this.webcam.calibration !== null;
+  }
+
+  private freeFlightHint(s: FlightState): string {
+    if (!this.free) return '';
+    const g = this.free.guidance(s.position, s.yaw);
+    if (!g) return 'Route complete – fly anywhere';
+    return `Next ring ${g.number}/${g.total} ${bearingArrow(g.bearing)} ${Math.round(g.distance)} m`;
+  }
+
+  private onStorageNotice(n: StorageNotice): void {
+    this.storageNotice =
+      n.kind === 'corrupt'
+        ? 'Saved settings could not be read and were reset to defaults.'
+        : 'Settings and best times cannot be saved in this browser; they last until you close the page.';
+    announce(this.storageNotice);
+  }
+
+  /** Mini camera preview: shown only during camera flight with a live stream; detached otherwise (FR-026). */
+  private syncPip(): void {
+    const stream = this.webcam.camera.liveStream;
+    const show = shouldShowPip({
+      flying: this.mode !== null,
+      cameraControl: this.provider === this.webcam,
+      streamActive: stream !== null,
+      corner: this.settings.cameraPreview,
+    });
+    this.pip.update(show ? stream : null, this.settings.cameraPreview, this.settings.mirrorPreview);
+  }
+
+  private onTrackingStatus(status: TrackingStatus): void {
+    this.syncPip();
+    if (status === 'error' && this.webcam.error) {
+      // Pause first so the broom never flies on while the error is shown.
+      if (this.mode) this.paused = true;
+      this.cameraError.setError(this.webcam.error);
+      this.router.show('camera-error');
+      return;
+    }
+    if (!this.mode || this.provider !== this.webcam) return;
+    if (status === 'lost') {
+      this.paused = true;
+      this.trackingPause.setResumable(false);
+      if (this.router.active !== 'tracking-pause') this.router.show('tracking-pause');
+    } else if (status === 'resumable') {
+      this.trackingPause.setResumable(true);
+      announce('Tracking is steady again. Resume is available.');
+    }
+  }
+
+  /** Deliberate resume after tracking loss (Resume button, or Enter on it). */
+  private resumeTracking(): void {
+    this.webcam.resume();
+    if (this.webcam.currentStatus !== 'tracking') return;
+    this.paused = false;
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.router.hide();
+  }
+
+  private switchToKeyboard(): void {
+    this.settings.controlMode = 'keyboard';
+    this.control.useKeyboard();
+    this.provider = this.keyboard;
+    this.syncPip();
+    this.pauseMenu.setPreviewOption(null);
+    this.pauseMenu.setMessage('Switched to keyboard. Select Resume to continue.');
+    this.pauseMenu.setResumeEnabled(true);
+    this.router.show('pause');
+  }
+
+  private begin(mode: Mode): void {
+    this.mode = mode;
+    const { spawn } = this.layout.course;
+    this.free = mode === 'free' ? new FreeFlight(this.layout.course.rings) : null;
+    this.world.rings.setNext(0);
+    const camera = this.cameraFlight();
+    this.provider = camera ? this.webcam : this.keyboard;
+    // Camera flights start slow; throttle then ramps up over at least 1 s.
+    const state = createFlightState({ position: spawn.position, yaw: spawn.yaw, speed: camera ? FLIGHT.minSpeed : this.cruiseSpeed(), respawnPoint: spawn });
+    this.prev = state;
+    this.curr = state;
+    this.warning = false;
+    this.chase.snap(state, (x, z) => this.collision.groundHeight(x, z));
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.router.hide();
+    this.hud.show(true);
+    this.paused = false;
+    void this.keyboard.start();
+    if (camera) void this.control.startCamera().catch(() => undefined);
+  }
+
+  private pause(message = ''): void {
+    if (!this.mode || this.paused) return;
+    this.paused = true;
+    this.pauseMenu.setMessage(message);
+    this.pauseMenu.setResumeEnabled(true);
+    this.pauseMenu.setPreviewOption(this.provider === this.webcam ? previewCornerLabel(this.settings.cameraPreview) : null);
+    this.router.show('pause');
+  }
+
+  private resume(): void {
+    if (!this.mode || !this.paused) return;
+    if (this.provider === this.webcam) {
+      const status = this.webcam.currentStatus;
+      if (status === 'lost' || status === 'resumable') {
+        this.router.show('tracking-pause');
+        return;
+      }
+      // Released while the page was hidden: restarting the camera is this deliberate action.
+      if (status === 'inactive') void this.control.startCamera().catch(() => undefined);
+    }
+    this.paused = false;
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.router.hide();
+  }
+
+  private restart(): void {
+    if (this.mode) this.begin(this.mode);
+  }
+
+  private toMenu(): void {
+    this.mode = null;
+    this.paused = false;
+    this.prev = this.curr = null;
+    this.keyboard.stop();
+    this.control.useKeyboard();
+    this.syncPip();
+    this.hud.show(false);
+    this.router.show('menu');
+  }
+
+  private onKeyDown(e: KeyboardEvent): void {
+    if (e.code !== 'Escape' || !this.mode) return;
+    e.preventDefault();
+    // Only a deliberate Resume leaves the tracking-loss pause.
+    if (this.router.active === 'tracking-pause') return;
+    if (this.paused) this.resume();
+    else this.pause();
+  }
+
+  private cruiseSpeed(): number {
+    return FLIGHT.cruiseSpeeds[this.settings.cruisePreset];
+  }
+
+  private tick(dt: number): void {
+    if (!this.mode || this.paused || !this.curr) {
+      this.menuTime += dt;
+      return;
+    }
+    const control = this.provider.sample(performance.now());
+    // Hold the broom while the camera and model start; nothing moves until tracking begins.
+    if (control.status === 'calibrating' || control.status === 'inactive') return;
+    const moved = step(this.curr, control, dt, { cruiseSpeed: this.cruiseSpeed() });
+    const resolved = resolveMotion(this.curr, moved, this.collision);
+    const bounded = applyBounds(resolved, dt);
+    this.prev = this.curr;
+    this.curr = bounded.state;
+    if (this.free?.update(this.prev.position, this.curr.position)) {
+      this.world.rings.setNext(this.free.next);
+      announce(this.free.next === null ? 'Route complete. Fly anywhere you like.' : `Ring passed. Next ring ${this.free.next + 1}.`);
+    }
+    this.warning = bounded.warning;
+  }
+
+  private draw(alpha: number, frameDt: number): void {
+    this.frameMs = frameDt * 1000;
+    this.syncPip();
+    const { prev, curr } = this;
+    if (prev && curr) {
+      const a = this.paused ? 1 : alpha;
+      const pose = {
+        position: {
+          x: lerp(prev.position.x, curr.position.x, a),
+          y: lerp(prev.position.y, curr.position.y, a),
+          z: lerp(prev.position.z, curr.position.z, a),
+        },
+        yaw: lerp(prev.yaw, curr.yaw, a),
+        pitch: lerp(prev.pitch, curr.pitch, a),
+      };
+      const bank = lerp(prev.bank, curr.bank, a);
+      this.rider.root.visible = true;
+      this.rider.pose(pose.position, pose.yaw, pose.pitch, bank, curr.speed, this.paused ? 0 : frameDt);
+      this.chase.update(pose, curr.speed, this.paused ? 0 : frameDt, (x, z) => this.collision.groundHeight(x, z));
+      this.hud.update({ speed: curr.speed, altitude: curr.position.y - Math.max(0, this.collision.groundHeight(curr.position.x, curr.position.z)), yaw: curr.yaw });
+      const camera = this.provider === this.webcam;
+      const status = this.webcam.currentStatus;
+      const stale = camera && status === 'stale';
+      this.hud.setWarning(stale ? 'Tracking weak – slowing down' : this.warning ? 'Edge of the world – turning back' : '');
+      const lines = this.paused ? ['Paused'] : [];
+      if (camera) lines.push(`Camera ${status === 'calibrating' ? 'starting…' : status} · ${Math.round(this.webcam.snapshot().confidence * 100)}%`);
+      this.hud.setStatus(lines);
+      this.hud.setHint(this.freeFlightHint(curr));
+    } else {
+      // Slow orbit behind the menu.
+      this.rider.root.visible = false;
+      const t = this.menuTime * 0.05;
+      const cam = this.chase.camera;
+      // Slow orbit around the city skyline.
+      cam.position.set(-900 + Math.sin(t) * 520, 220, 1000 + Math.cos(t) * 520);
+      cam.lookAt(-900, 60, 1000);
+    }
+    this.renderer.render(this.scene, this.chase.camera);
+  }
+
+  private snapshot(): unknown {
+    const c = this.curr;
+    return {
+      screen: this.router.active,
+      mode: this.mode,
+      paused: this.paused,
+      simTime: c?.time ?? 0,
+      timerMs: null,
+      world: { seed: this.layout.seed, ringCount: this.layout.course.rings.length, nextRing: this.free?.next ?? null },
+      camera: {
+        status: this.webcam.currentStatus,
+        consented: this.control.consented,
+        calibrated: this.cameraCalibrated,
+        mirror: this.settings.mirrorPreview,
+      },
+      warning: this.warning,
+      flight: c ? { position: c.position, yaw: c.yaw, pitch: c.pitch, speed: c.speed } : null,
+    };
+  }
+}

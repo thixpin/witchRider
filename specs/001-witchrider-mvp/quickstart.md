@@ -32,6 +32,7 @@ npm run test:e2e     # Playwright, mocked camera and pose model
 | Synthetic loss: 300 ms → neutral + slowdown, 1.5 s → pause, recovery needs deliberate resume | SC-002, FR-003 | `tests/unit/tracking-status.test.ts` ([contract](./contracts/tracking-status.md)) |
 | Stale samples dropped, not applied | SC-002 | `tests/unit/stale-samples.test.ts` |
 | Permission denied / no camera / model load failure leave keyboard playable | SC-002, FR-002 | `tests/e2e/camera-failure.spec.ts` |
+| Saved camera mode + reload → keyboard active, no camera request until fresh consent; Settings uses the same consent gate | FR-002, FR-018 | `tests/e2e/settings.spec.ts` |
 | Camera tracks stopped on exit, switch to keyboard, tab hidden | SC-006, FR-018 | `tests/e2e/camera-lifecycle.spec.ts` |
 | No network requests after load; only allow-listed storage keys | SC-005, FR-018 | `tests/e2e/privacy.spec.ts` ([contract](./contracts/storage.md)) |
 | Same seed → identical world hash | FR-004 | `tests/unit/world-seed.test.ts` |
@@ -45,4 +46,23 @@ npm run test:e2e     # Playwright, mocked camera and pose model
 
 ## Deploy
 
-See `docs/deployment.md` (S3 private origin + CloudFront OAC, HTTPS, cache and MIME rules from [research.md](./research.md) R-12). Nothing is provisioned automatically.
+Production: https://witchrider.thixpin.me on Cloudflare Pages (Free plan). Pipeline and setup: [contracts/deployment.md](./contracts/deployment.md), [research.md](./research.md) R-12–R-15, and `docs/deployment.md`.
+
+- **Normal flow**: open a PR → CI runs every check → preview URL comment (same-repo branches only) → merge → CI deploys to production → smoke test runs against the custom domain.
+- **Manual deploy** (account owner, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment):
+
+  ```bash
+  npm run build && node scripts/check-pages-limits.mjs dist
+  npx wrangler pages deploy dist --project-name=witchrider --branch=main
+  ```
+
+- **Smoke test a deployment**: `BASE_URL=https://witchrider.thixpin.me npm run test:smoke`
+- **Rollback**: Cloudflare dashboard → Pages → `witchrider` → Deployments → pick an earlier production deployment → *Rollback*.
+
+| Scenario | Proves | Where |
+|---|---|---|
+| PR with a failing test does not deploy | FR-023, SC-008 | CI run on a test PR |
+| Deployed site: valid HTTPS, HTTP→HTTPS redirect, CSP/Permissions-Policy/HSTS headers, `application/wasm`, model served, menu loads | FR-024, SC-009 | `tests/smoke/deployed.spec.ts` |
+| `dist/` within Pages Free file-count and file-size limits | FR-025, SC-010 | `scripts/check-pages-limits.mjs` in CI |
+
+The one-time Cloudflare project, custom domain, DNS record and GitHub secrets are set up by the account owner; CI never creates or changes them.

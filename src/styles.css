@@ -1,0 +1,80 @@
+:root {
+  --bg: #0d0b1e;
+  --panel: rgba(16, 12, 38, 0.88);
+  --text: #f4f1ff;
+  --muted: #c9c2ea;
+  --accent: #ffcc4d;
+  --warn: #ff8a65;
+  --focus: #7fd8ff;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+#app { position: fixed; inset: 0; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#overlay { position: absolute; inset: 0; pointer-events: none; }
+#overlay > * { pointer-events: auto; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.screen {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(40, 20, 80, 0.55), rgba(5, 3, 15, 0.85));
+}
+.screen[hidden] { display: none; }
+.panel {
+  background: var(--panel); border-radius: 12px; padding: 24px 32px; min-width: 320px; max-width: 640px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.panel h1, .panel h2 { margin: 0 0 8px; }
+.panel h1 { font-size: 2.25rem; color: var(--accent); letter-spacing: 0.02em; }
+.panel p { color: var(--muted); line-height: 1.5; }
+.menu { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+button {
+  font: inherit; font-size: 1rem; color: var(--text); background: #2a2156; border: 2px solid transparent;
+  border-radius: 8px; padding: 10px 16px; cursor: pointer; width: 100%; text-align: left;
+}
+button:hover:not(:disabled) { background: #3a2e78; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.row { display: flex; gap: 8px; }
+.row > button { text-align: center; }
+.hud {
+  position: absolute; inset: 0; pointer-events: none; font-size: 1rem; font-variant-numeric: tabular-nums;
+}
+.hud[hidden] { display: none; }
+.hud-block {
+  position: absolute; background: rgba(10, 8, 25, 0.7); border-radius: 8px; padding: 8px 12px; line-height: 1.5;
+}
+.hud-tl { top: 16px; left: 16px; }
+.hud-tr { top: 16px; right: 16px; text-align: right; white-space: pre-line; }
+.hud-tr[hidden] { display: none; }
+.hud-center { top: 30%; left: 50%; transform: translateX(-50%); font-size: 1.5rem; color: var(--warn); text-align: center; }
+.hud-center:empty { display: none; }
+.hud-bottom { bottom: 16px; left: 50%; transform: translateX(-50%); }
+.hud-bottom:empty { display: none; }
+.label { color: var(--muted); }
+.panel.wide { max-width: 760px; max-height: 92vh; overflow: auto; }
+.preview { position: relative; width: 320px; height: 240px; margin: 8px 0; background: #000; border-radius: 8px; overflow: hidden; }
+.preview video, .preview canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.preview.mirrored video { transform: scaleX(-1); }
+.checks { list-style: none; display: flex; gap: 12px; padding: 0; }
+.checks li { padding: 4px 10px; border-radius: 6px; background: #2a2156; }
+.checks li[data-done='true'] { background: #2f6b4b; }
+.checks li[data-done='true']::before { content: '✓ '; }
+button[aria-pressed='true'] { border-color: var(--accent); }
+.row { margin-top: 8px; }
+.debug { font-family: ui-monospace, monospace; font-size: 0.85rem; background: rgba(0, 0, 0, 0.35); border-radius: 8px; padding: 8px 12px; margin-top: 8px; display: grid; gap: 2px; }
+.debug[hidden] { display: none; }
+.pip { position: absolute; margin: 0; width: 200px; aspect-ratio: 4 / 3; background: #000; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: 8px; overflow: hidden; pointer-events: none; }
+.pip[hidden] { display: none; }
+.pip video { width: 100%; height: 100%; object-fit: cover; }
+.pip[data-mirrored='true'] video { transform: scaleX(-1); }
+.pip[data-corner='top-left'] { top: 130px; left: 16px; }
+.pip[data-corner='top-right'] { top: 130px; right: 16px; }
+.pip[data-corner='bottom-left'] { bottom: 16px; left: 16px; }
+.pip[data-corner='bottom-right'] { bottom: 16px; right: 16px; }

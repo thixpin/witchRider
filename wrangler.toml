@@ -1,0 +1,4 @@
+# Cloudflare Pages (Free plan), deployed by Direct Upload from CI. No Functions or Workers.
+name = "witchrider"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
