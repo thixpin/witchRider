@@ -276,7 +276,7 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 8
 
-- [ ] T118 [P] [US8] Write `tests/e2e/privacy.spec.ts`: after load, a camera-controlled session makes no network requests other than same-origin map chunk files, and storage contains only `witchrider:settings` and `witchrider:best-times` with no camera-derived fields (FR-018, SC-005)
+- [X] T118 [P] [US8] Write `tests/e2e/privacy.spec.ts`: after load, a camera-controlled session makes no network requests other than same-origin map chunk files, and storage contains only `witchrider:settings` and `witchrider:best-times` with no camera-derived fields (FR-018, SC-005)
 - [X] T119 [P] [US8] Write `tests/e2e/static-build.spec.ts`: production `dist/` served by `vite preview` loads, serves the model and WASM from same origin, and reaches the menu with no console errors; the CSP from `public/_headers` is applied in this test and does not block the pose model or worker (FR-008, FR-024)
 - [X] T120 [P] [US8] Write `tests/smoke/deployed.spec.ts` and a `test:smoke` script (Playwright, `BASE_URL` env, no fake camera): HTTPS certificate valid; `http://witchrider.thixpin.me` redirects to `https://`; `Content-Security-Policy`, `Permissions-Policy: camera=(self)…`, `Strict-Transport-Security`, `X-Content-Type-Options` present; `.wasm` served as `application/wasm`; model file returns 200; `/assets/*` has `immutable` cache; menu reachable with no console errors (FR-024, SC-009)
 
