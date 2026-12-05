@@ -85,7 +85,7 @@ description: "Task list for WitchRider MVP"
 - [X] T033 [US1] Implement pure `step(state, control, dt)` arcade model (speed-dependent turn rate, bounded pitch, visual bank, auto-level, drag, boost/brake) in `src/flight/step.ts` (depends on T032)
 - [X] T034 [US1] Implement world bounds, edge warning and soft turn-back in `src/flight/bounds.ts` (FR-001)
 - [X] T035 [US1] Implement heightfield/box/cylinder colliders and swept-sphere test with substeps in `src/flight/collision.ts` (FR-013)
-- [ ] T036 [US1] Implement hit response and respawn rules, with `respawnPoint` = last ring passed in the current run in any mode (else spawn), in `src/flight/respawn.ts` (FR-014)
+- [X] T036 [US1] Implement hit response and respawn rules, with `respawnPoint` = last ring passed in the current run in any mode (else spawn), in `src/flight/respawn.ts` (FR-014)
 - [ ] T037 [P] [US1] Implement chase camera (damping, look-ahead, distance from the `chaseDistance` setting, speed-based FOV change of at most 15° above base, `reducedMotion` flag limiting FOV change to 5° and disabling shake) in `src/flight/chase-camera.ts` (FR-015)
 - [ ] T038 [P] [US1] Implement procedural rider and broom mesh animated by bank/pitch in `src/flight/rider-model.ts`
 - [ ] T039 [P] [US1] Create a placeholder scene (ground plane, a few box obstacles, lighting) in `src/world/placeholder-scene.ts` (replaced in US4)
