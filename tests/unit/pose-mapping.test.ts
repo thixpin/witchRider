@@ -54,7 +54,7 @@ describe('mapPose', () => {
     const mirrored = Object.fromEntries(
       Object.entries(LEAN_RIGHT_10).map(([k, v]) => [k, { ...v, x: 1 - v.x }]),
     ) as typeof LEAN_RIGHT_10;
-    // Mirrored landmarks also swap sides, so this is what a wrongly mirrored pipeline would see.
+    // Flipping x (labels unchanged) is what a pipeline that wrongly used the mirrored preview would see.
     expect(mapPose(poseMetrics(mirrored), profile).steer).toBeLessThan(0);
     expect(mapPose(poseMetrics(LEAN_RIGHT_10), profile).steer).toBeGreaterThan(0);
   });
