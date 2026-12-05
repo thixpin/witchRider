@@ -28,6 +28,7 @@ import { createResultsScreen, formatRaceTime, type ResultsScreen } from '../ui/r
 import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
 import { FreeFlight, bearingArrow, ringGuidance } from '../gameplay/free-flight';
 import { RaceMode } from '../gameplay/race-mode';
+import { TimeTrial } from '../gameplay/time-trial';
 import type { Course } from '../world/course';
 import { buildWorld, generateWorldLayout, type BuiltWorld, type WorldLayout } from '../world/world';
 import { browserCapabilities } from './capabilities';
@@ -185,6 +186,7 @@ export class Game {
     if (item === 'play') this.begin('play');
     if (item === 'free') this.begin('free');
     if (item === 'race') this.begin('race');
+    if (item === 'trial') this.begin('trial');
     if (item === 'calibration') {
       const camera = browserCapabilities(true).camera;
       if (!camera.available) {
@@ -302,7 +304,7 @@ export class Game {
     this.mode = mode;
     const { spawn, rings } = this.course;
     this.free = mode === 'free' ? new FreeFlight(rings) : null;
-    this.race = mode === 'race' || mode === 'trial' ? new RaceMode(mode, rings) : null;
+    this.race = mode === 'race' ? new RaceMode('race', rings) : mode === 'trial' ? new TimeTrial(rings) : null;
     this.world.rings.setNext(0);
     const camera = this.cameraFlight();
     this.provider = camera ? this.webcam : this.keyboard;
@@ -387,6 +389,7 @@ export class Game {
     if (control.status === 'calibrating' || control.status === 'inactive') return;
     if (this.race) {
       if (this.race.state.phase === 'finished') return;
+      if (this.race instanceof TimeTrial) this.race.noteOverrides(this.settings.showDebug);
       this.race.tick(dt * 1000);
       // The broom waits at the start during the countdown.
       if (this.race.state.phase !== 'running') return;
