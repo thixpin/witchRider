@@ -178,7 +178,7 @@ description: "Task list for WitchRider MVP"
 
 ### Implementation for User Story 4
 
-- [ ] T081 [P] [US4] Implement chunked heightfield terrain with mountains, valley and 2 LOD levels plus its collider in `src/world/terrain.ts`
+- [X] T081 [P] [US4] Implement chunked heightfield terrain with mountains, valley and 2 LOD levels plus its collider in `src/world/terrain.ts`
 - [ ] T082 [P] [US4] Implement city skyline and roads with `InstancedMesh` buildings and box colliders in `src/world/city.ts`
 - [X] T083 [P] [US4] Implement river and valley floor in `src/world/river-valley.ts`
 - [ ] T084 [P] [US4] Implement instanced forest with cylinder colliders, density from quality preset, in `src/world/forest.ts`
