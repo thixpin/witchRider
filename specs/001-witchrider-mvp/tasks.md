@@ -25,16 +25,16 @@ description: "Task list for WitchRider MVP"
 
 **Purpose**: Project initialization and tooling (FR-008, SC-003)
 
-- [ ] T001 Create `package.json` (name `witch-rider`, `"type": "module"`, `engines.node` = current LTS) with scripts `dev`, `build`, `preview`, `lint`, `typecheck` (`tsc --noEmit`), `test` (Vitest), `test:e2e` (builds with `vite build --mode e2e`, then runs Playwright)
-- [ ] T002 Install pinned dependencies `three`, `@mediapipe/tasks-vision` and dev dependencies `typescript`, `vite`, `vitest`, `@playwright/test`, `eslint`, `typescript-eslint`, `@types/three`; commit `package-lock.json` (no other runtime dependencies, per plan)
-- [ ] T003 [P] Configure strict TypeScript with `strict`, `noUncheckedIndexedAccess`, ES2022 target in `tsconfig.json`
-- [ ] T004 [P] Configure ESLint with typescript-eslint recommended-type-checked rules in `eslint.config.js`
-- [ ] T005 [P] Configure Vite (WebGL2 target, `public/` assets, `e2e` mode define flag) in `vite.config.ts` and Vitest (node + jsdom environments, `tests/unit`, `tests/integration`) in `vitest.config.ts`
-- [ ] T006 [P] Configure Playwright (Chromium with `--use-fake-ui-for-media-stream` and `--use-fake-device-for-media-stream`, `webServer` = `vite preview` of the e2e build) in `playwright.config.ts`
-- [ ] T007 [P] Create `index.html`, `src/main.ts` and `src/styles.css` that mount an app root, a canvas and a DOM overlay
-- [ ] T008 [P] Extend `.gitignore` with `node_modules/`, `dist/`, `test-results/`, `playwright-report/`
-- [ ] T009 [P] Create `docs/implementation-status.md` and `docs/traceability.md` (FR/SC → tasks → tests table seeded from this file) (FR-022)
-- [ ] T010 [P] Create `.github/workflows/ci.yml` with the `verify` job from research.md R-13 (on `pull_request` and push to `main`; `permissions: contents: read`; Node from `engines`; npm and Playwright browser caches; `npm ci`, lint, typecheck, test, `playwright install --with-deps chromium`, `test:e2e`, build, upload `dist` artifact; actions pinned to commit SHAs). Steps for scripts that do not exist yet are added as their tasks land (FR-023)
+- [X] T001 Create `package.json` (name `witch-rider`, `"type": "module"`, `engines.node` = current LTS) with scripts `dev`, `build`, `preview`, `lint`, `typecheck` (`tsc --noEmit`), `test` (Vitest), `test:e2e` (builds with `vite build --mode e2e`, then runs Playwright)
+- [X] T002 Install pinned dependencies `three`, `@mediapipe/tasks-vision` and dev dependencies `typescript`, `vite`, `vitest`, `@playwright/test`, `eslint`, `typescript-eslint`, `@types/three`; commit `package-lock.json` (no other runtime dependencies, per plan)
+- [X] T003 [P] Configure strict TypeScript with `strict`, `noUncheckedIndexedAccess`, ES2022 target in `tsconfig.json`
+- [X] T004 [P] Configure ESLint with typescript-eslint recommended-type-checked rules in `eslint.config.js`
+- [X] T005 [P] Configure Vite (WebGL2 target, `public/` assets, `e2e` mode define flag) in `vite.config.ts` and Vitest (node + jsdom environments, `tests/unit`, `tests/integration`) in `vitest.config.ts`
+- [X] T006 [P] Configure Playwright (Chromium with `--use-fake-ui-for-media-stream` and `--use-fake-device-for-media-stream`, `webServer` = `vite preview` of the e2e build) in `playwright.config.ts`
+- [X] T007 [P] Create `index.html`, `src/main.ts` and `src/styles.css` that mount an app root, a canvas and a DOM overlay
+- [X] T008 [P] Extend `.gitignore` with `node_modules/`, `dist/`, `test-results/`, `playwright-report/`
+- [X] T009 [P] Create `docs/implementation-status.md` and `docs/traceability.md` (FR/SC → tasks → tests table seeded from this file) (FR-022)
+- [X] T010 [P] Create `.github/workflows/ci.yml` with the `verify` job from research.md R-13 (on `pull_request` and push to `main`; `permissions: contents: read`; Node from `engines`; npm and Playwright browser caches; `npm ci`, lint, typecheck, test, `playwright install --with-deps chromium`, `test:e2e`, build, upload `dist` artifact; actions pinned to commit SHAs). Steps for scripts that do not exist yet are added as their tasks land (FR-023)
 
 ---
 
