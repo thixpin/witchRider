@@ -1,6 +1,6 @@
 # Implementation status
 
-Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were actually run are recorded here.
+Feature: `specs/001-witchrider-mvp` (tasks T001–T148). Only results that were actually run are recorded here.
 
 ## Progress
 
@@ -13,6 +13,11 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 | 5 US3 Tracking loss | T069–T077 | done; camera control drives flight after calibration |
 | Added: FR-026 camera mini preview | T141–T142 | done |
 | 6 US4 Exploration | T078–T089 | done: seeded world (terrain, city, river valley, forest, mountains, sky, rings), Free Flight |
+| 7 US5 Checkpoint race | T090–T099 | done: countdown, ordered ring crossing, missed-ring warning, results screen |
+| 8 US6 Time trial | T100–T105 | done: best valid time kept across reloads, debug override invalidates |
+| 9 US7 Settings, a11y, audio | T106–T117 | done: Settings and Controls screens, settings store, procedural audio, notices, HUD readability measured |
+| Added: rider, speed, low course, favicon | T143–T148 | done: FR-027–FR-030 |
+| 10 US8 Delivery | T118–T131 | partial: CI/CD and deployment live; T118, T126–T129 pending |
 
 ## Check results
 
@@ -37,6 +42,9 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 | 2026-12-05 | Phase 6: `npm run lint`, `npm run typecheck`, `npm run build`, `check-pages-limits` | pass (8 files, ~21.8 MB) |
 | 2026-12-05 | Phase 6: `npm test` | 21 files, 141 tests pass (world seed hash, course validity for 3 seeds) |
 | 2026-12-05 | Phase 6: `npm run test:e2e` | 17 tests pass |
+| 2026-12-05 | Phases 7–9 + T143–T148: `npm run lint`, `npm run typecheck`, `npm run build`, `check-pages-limits` | pass (9 files, 21,840,153 bytes) |
+| 2026-12-05 | Phases 7–9 + T143–T148: `npm test` | 30 files, 187 tests pass |
+| 2026-12-05 | Phases 7–9 + T143–T148: `npm run test:e2e` | 27 tests pass (3 local workers), incl. race, time trial, settings, keyboard a11y, HUD readability at 1280×720 and 1920×1080 |
 
 ## Deployment
 
@@ -56,7 +64,8 @@ Physical camera checks: unverified. Performance: unmeasured. See `docs/manual-ca
 
 ## Known limitations
 
-- Settings now load from storage on start, but only the camera preview corner is saved so far; full settings persistence (debounced writes, Settings screen) is T110–T111.
+- Graphics quality changes fog, draw distance and pixel ratio live; tree density and antialiasing apply after a reload.
+- Prop markers (FR-012) are detected but not wired (T140); pitch uses the wrists.
 - Main bundle is ~579 kB (Three.js); Vite warns about chunk size. Not yet optimised.
 - Real MediaPipe model loading is covered by `tests/e2e/camera-model.spec.ts` (fake camera, headless Chromium): model and WASM load with HTTP 200 from this origin, `.wasm` is `application/wasm`, inference runs, no console errors. Pose accuracy with a real camera and person: unverified.
 - Inference runs on the main thread; the optional worker (R-02) is deferred, its benefit unmeasured.
