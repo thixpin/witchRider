@@ -120,7 +120,7 @@ description: "Task list for WitchRider MVP"
 
 - [X] T053 [P] [US2] Add `scripts/copy-mediapipe-assets.mjs` (run on `postinstall`) copying the pose landmarker lite model and WASM files into `public/models/`; record their licenses in `docs/licenses.md` (FR-008)
 - [X] T054 [P] [US2] Implement browser capability and secure-context checks in `src/app/capabilities.ts` (FR-019)
-- [ ] T055 [P] [US2] Implement camera session (`getUserMedia` 640×480 at 30 fps with fallback constraints, device selection, `ended`/`devicechange` → `device-lost`, `stop()` ends all tracks) in `src/input/camera-session.ts` (FR-002, FR-018)
+- [X] T055 [P] [US2] Implement camera session (`getUserMedia` 640×480 at 30 fps with fallback constraints, device selection, `ended`/`devicechange` → `device-lost`, `stop()` ends all tracks) in `src/input/camera-session.ts` (FR-002, FR-018)
 - [ ] T056 [P] [US2] Implement local pose landmarker loader (`VIDEO` mode, model from `/models/`, loads asynchronously without blocking menus or keyboard play, failure → `model-load-failed`) in `src/tracking/pose-landmarker.ts`
 - [ ] T057 [US2] Implement inference loop on its own timer, 30 Hz adapting down to 15 Hz, skipping frames while a call is in flight, with optional worker in `src/tracking/inference.worker.ts` and main-thread fallback, in `src/tracking/inference-loop.ts` (research R-02; depends on T056)
 - [ ] T058 [P] [US2] Implement reliability check in `src/tracking/reliability.ts`
