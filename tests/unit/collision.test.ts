@@ -83,3 +83,70 @@ describe('hit response and respawn', () => {
     expect(r.position.z).toBeGreaterThan(0.5);
   });
 });
+
+describe('oriented box colliders', () => {
+  const obb = (angle: number, extra: Partial<Extract<Collider, { kind: 'obb' }>> = {}): Collider => ({
+    kind: 'obb', x: 20, z: -10, hx: 10, hz: 0.5, angle, y0: 0, y1: 100, ...extra,
+  });
+  // World direction of the box's local +v axis (the 1 m thick side's outward normal).
+  const vAxis = (a: number) => ({ x: -Math.sin(a), z: Math.cos(a) });
+  const localV = (p: { x: number; z: number }, a: number) => -(p.x - 20) * Math.sin(a) + (p.z + 10) * Math.cos(a);
+
+  it.each([30, 45])('stops a sphere outside a box rotated %i° with the world-space face normal, without tunnelling at 10 m/step', (deg) => {
+    const a = (deg * Math.PI) / 180;
+    const n = vAxis(a);
+    const world = new CollisionWorld([obb(a)]);
+    const from = { x: 20 + n.x * 5, y: 50, z: -10 + n.z * 5 };
+    const to = { x: 20 - n.x * 5, y: 50, z: -10 - n.z * 5 };
+    const r = world.sweep(from, to, FLIGHT.radius);
+    expect(r.hit).toBe(true);
+    expect(localV(r.position, a)).toBeGreaterThanOrEqual(0.5 + FLIGHT.radius - 1e-6);
+    expect(r.normal?.x).toBeCloseTo(n.x);
+    expect(r.normal?.y).toBeCloseTo(0);
+    expect(r.normal?.z).toBeCloseTo(n.z);
+  });
+
+  it('lets a sphere pass above y1', () => {
+    const a = Math.PI / 6;
+    const n = vAxis(a);
+    const world = new CollisionWorld([obb(a, { y1: 10 })]);
+    const r = world.sweep({ x: 20 + n.x * 5, y: 20, z: -10 + n.z * 5 }, { x: 20 - n.x * 5, y: 20, z: -10 - n.z * 5 }, FLIGHT.radius);
+    expect(r.hit).toBe(false);
+  });
+
+  it('does not hit inside the axis-aligned bounds but outside the rotated box', () => {
+    // A 10 x 10 m box at 45° has an AABB of ±7.07 m; (6, 6) from the centre lies 3.5 m outside its face.
+    const world = new CollisionWorld([{ kind: 'obb', x: 0, z: 0, hx: 5, hz: 5, angle: Math.PI / 4, y0: 0, y1: 100 }]);
+    expect(world.sweep({ x: 6, y: 50, z: 6 }, { x: 6.2, y: 50, z: 6.2 }, 1).hit).toBe(false);
+    expect(world.sweep({ x: 6, y: 50, z: 6 }, { x: 3, y: 50, z: 3 }, 1).hit).toBe(true);
+  });
+});
+
+describe('collider groups', () => {
+  it('adds and removes a group so later sweeps no longer hit its solids', () => {
+    const world = new CollisionWorld([ground]);
+    const sweepWall = () => world.sweep({ x: 0, y: 50, z: 5 }, { x: 0, y: 50, z: -5 }, FLIGHT.radius);
+    expect(world.hasGroup('chunk:0,0')).toBe(false);
+    expect(sweepWall().hit).toBe(false);
+
+    world.add('chunk:0,0', [wall, { kind: 'heightfield', heightAt: () => 40 }]);
+    expect(world.hasGroup('chunk:0,0')).toBe(true);
+    expect(sweepWall().hit).toBe(true);
+    expect(world.groundHeight(0, 0)).toBe(40);
+
+    world.remove('chunk:0,0');
+    expect(world.hasGroup('chunk:0,0')).toBe(false);
+    expect(sweepWall().hit).toBe(false);
+    expect(world.groundHeight(0, 0)).toBe(0);
+  });
+
+  it('keeps constructor colliders and other groups when one group is removed', () => {
+    const world = new CollisionWorld([wall]);
+    world.add('a', [{ kind: 'cylinder', x: 100, z: 0, radius: 2, y0: 0, y1: 30 }]);
+    world.add('b', [{ kind: 'cylinder', x: 200, z: 0, radius: 2, y0: 0, y1: 30 }]);
+    world.remove('a');
+    expect(world.sweep({ x: 0, y: 50, z: 5 }, { x: 0, y: 50, z: -5 }, 1).hit).toBe(true);
+    expect(world.sweep({ x: 100, y: 10, z: 6 }, { x: 100, y: 10, z: -6 }, 1).hit).toBe(false);
+    expect(world.sweep({ x: 200, y: 10, z: 6 }, { x: 200, y: 10, z: -6 }, 1).hit).toBe(true);
+  });
+});
