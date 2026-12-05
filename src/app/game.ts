@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AudioEngine, browserAudioFactory } from '../audio/audio-engine';
 import { QUALITY } from '../config/quality';
 import { FLIGHT, SIM, WORLD } from '../config/tuning';
 import { ChaseCamera } from '../flight/chase-camera';
@@ -78,6 +79,7 @@ export class Game {
   private readonly hud = new Hud();
   private readonly countdown = new Countdown();
   private readonly speedLines = new SpeedLines();
+  private readonly audio: AudioEngine;
   private readonly loop: GameLoop;
   private readonly webcam: WebcamProvider;
   private readonly control: ControlSwitch;
@@ -98,6 +100,15 @@ export class Game {
 
   constructor(canvas: HTMLCanvasElement, overlay: HTMLElement) {
     this.renderer = new Renderer(canvas, this.settings.quality);
+    this.audio = new AudioEngine(browserAudioFactory(), this.settings);
+    // Browsers allow audio only after a player action, and FR-017 asks for exactly that.
+    const unlock = (): void => {
+      this.audio.start();
+      window.removeEventListener('keydown', unlock, true);
+      window.removeEventListener('pointerdown', unlock, true);
+    };
+    window.addEventListener('keydown', unlock, true);
+    window.addEventListener('pointerdown', unlock, true);
     this.layout = generateWorldLayout(WORLD.seed);
     this.world = buildWorld(this.layout, this.settings.quality);
     this.course = e2eCourse(this.layout.course);
@@ -199,7 +210,11 @@ export class Game {
     this.loop = new GameLoop(SIM.dt, SIM.maxCatchUpSteps, (dt) => this.tick(dt), (alpha, frameDt) => this.draw(alpha, frameDt));
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     watchVisibility((e) => {
-      if (e === 'pause') this.store.flush();
+      if (e === 'pause') {
+        this.store.flush();
+        this.audio.suspend();
+      }
+      if (e === 'visible' && !this.paused) this.audio.resume();
       if (e === 'pause' && this.mode && !this.paused) this.pause('Paused while the page was hidden.');
       if (e === 'release-camera' && this.control.release() && this.router.active === 'calibration') this.wizard.setPhase('paused');
     });
@@ -267,6 +282,7 @@ export class Game {
     }
     if (changed.includes('chaseDistance')) this.chase.setDistance(s.chaseDistance);
     if (changed.includes('reducedMotion')) this.chase.reducedMotion = s.reducedMotion;
+    if (changed.some((k) => k === 'masterVolume' || k === 'effectsVolume' || k === 'muted')) this.audio.setLevels(s);
   }
 
   private async startCalibration(): Promise<void> {
@@ -362,6 +378,7 @@ export class Game {
     this.webcam.resume();
     if (this.webcam.currentStatus !== 'tracking') return;
     this.paused = false;
+    this.audio.resume();
     (document.activeElement as HTMLElement | null)?.blur();
     this.router.hide();
   }
@@ -395,6 +412,7 @@ export class Game {
     this.router.hide();
     this.hud.show(true);
     this.paused = false;
+    this.audio.resume();
     void this.keyboard.start();
     if (camera) void this.control.startCamera().catch(() => undefined);
   }
@@ -403,6 +421,7 @@ export class Game {
     if (!this.mode || this.paused) return;
     this.paused = true;
     this.race?.state.pause();
+    this.audio.suspend();
     this.pauseMenu.setMessage(message);
     this.pauseMenu.setResumeEnabled(true);
     this.pauseMenu.setPreviewOption(this.provider === this.webcam ? previewCornerLabel(this.settings.cameraPreview) : null);
@@ -422,6 +441,7 @@ export class Game {
     }
     this.paused = false;
     this.race?.state.resume();
+    this.audio.resume();
     (document.activeElement as HTMLElement | null)?.blur();
     this.router.hide();
   }
@@ -481,11 +501,13 @@ export class Game {
     const moved = step(this.curr, control, dt, { cruiseSpeed: this.cruiseSpeed() });
     const resolved = resolveMotion(this.curr, moved, this.collision);
     const bounded = applyBounds(resolved, dt);
+    if (resolved.recentHits.length > 0 && resolved.recentHits[resolved.recentHits.length - 1] === resolved.time) this.audio.collision();
     this.prev = this.curr;
     this.curr = bounded.state;
     if (this.race) this.onRaceEvents();
     if (this.free?.update(this.prev.position, this.curr.position)) {
       this.world.rings.setNext(this.free.next);
+      this.audio.chime();
       announce(this.free.next === null ? 'Route complete. Fly anywhere you like.' : `Ring passed. Next ring ${this.free.next + 1}.`);
     }
     this.warning = bounded.warning;
@@ -498,6 +520,7 @@ export class Game {
     if (e.respawnPoint) this.curr = withRespawnPoint(curr, e.respawnPoint);
     if (e.missed !== undefined) announce(`Missed ring ${e.missed + 1}. Turn back and fly through it.`);
     if (e.passed === undefined) return;
+    this.audio.chime();
     this.world.rings.setNext(race.target?.index ?? null);
     if (e.finished) this.finishRace();
     else announce(`Ring ${e.passed + 1} of ${race.rings.length}.`);
@@ -544,6 +567,7 @@ export class Game {
       this.rider.pose(pose.position, pose.yaw, pose.pitch, bank, curr.speed, this.paused ? 0 : frameDt);
       this.chase.update(pose, curr.speed, this.paused ? 0 : frameDt, (x, z) => this.collision.groundHeight(x, z));
       this.speedLines.set(this.paused ? 0 : speedLineIntensity(curr.speed, this.settings.reducedMotion));
+      this.audio.setSpeed(this.paused ? 0 : curr.speed);
       this.hud.update({ speed: curr.speed, altitude: curr.position.y - Math.max(0, this.collision.groundHeight(curr.position.x, curr.position.z)), yaw: curr.yaw });
       const camera = this.provider === this.webcam;
       const status = this.webcam.currentStatus;
@@ -564,6 +588,7 @@ export class Game {
       // Slow orbit behind the menu.
       this.rider.root.visible = false;
       this.speedLines.set(0);
+      this.audio.setSpeed(0);
       const t = this.menuTime * 0.05;
       const cam = this.chase.camera;
       // Slow orbit around the city skyline.
@@ -618,7 +643,7 @@ export class Game {
         speedLines: this.speedLines.intensity,
       },
       controlMode: this.settings.controlMode,
-      audio: { started: false, master: this.settings.masterVolume, effects: this.settings.effectsVolume, muted: this.settings.muted },
+      audio: this.audio.snapshot(),
       flight: c ? { position: c.position, yaw: c.yaw, pitch: c.pitch, speed: c.speed } : null,
     };
   }
