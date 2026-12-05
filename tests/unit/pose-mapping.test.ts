@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalibrationProfile } from '../../src/tracking/calibration';
-import { mapPose, poseMetrics, previewX } from '../../src/tracking/pose-mapping';
+import { mapPose, poseMetrics, previewX, type Landmark } from '../../src/tracking/pose-mapping';
 import { HANDS_DOWN, HANDS_UP, LEAN_LEFT_10, LEAN_RIGHT_10, NEUTRAL, pose } from '../fixtures/poses';
 
 const DEG = Math.PI / 180;
@@ -52,8 +52,8 @@ describe('mapPose', () => {
 
   it('works in unmirrored coordinates: mirroring the input would flip the sign', () => {
     const mirrored = Object.fromEntries(
-      Object.entries(LEAN_RIGHT_10).map(([k, v]) => [k, { ...v, x: 1 - v.x }]),
-    ) as typeof LEAN_RIGHT_10;
+      (Object.entries(LEAN_RIGHT_10) as [string, Landmark][]).map(([k, v]) => [k, { ...v, x: 1 - v.x }]),
+    ) as unknown as typeof LEAN_RIGHT_10;
     // Flipping x (labels unchanged) is what a pipeline that wrongly used the mirrored preview would see.
     expect(mapPose(poseMetrics(mirrored), profile).steer).toBeLessThan(0);
     expect(mapPose(poseMetrics(LEAN_RIGHT_10), profile).steer).toBeGreaterThan(0);

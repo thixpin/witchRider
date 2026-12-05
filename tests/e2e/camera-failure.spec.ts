@@ -10,7 +10,7 @@ async function openCalibration(page: import('@playwright/test').Page, query: str
 
 async function expectKeyboardFallback(page: import('@playwright/test').Page, message: RegExp) {
   await expect(page.getByRole('heading', { name: 'Camera unavailable' })).toBeVisible();
-  await expect(page.getByText(message)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Camera unavailable' }).getByText(message)).toBeVisible();
   await page.getByRole('button', { name: 'Use keyboard' }).click();
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(async () => (await state(page)).mode).toBe('play');
@@ -41,6 +41,7 @@ test('camera unplugged during setup goes straight to error and offers keyboard p
   await instrumentCamera(page);
   await openCalibration(page, 'pose=stub');
   await expect(page.getByRole('heading', { name: 'Calibration' })).toBeVisible();
+  await expect.poll(() => liveTracks(page)).toBe(1);
   await unplugCamera(page);
   await expect.poll(async () => (await state(page)).camera.status).toBe('error');
   await expectKeyboardFallback(page, /disconnected/i);
