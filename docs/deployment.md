@@ -6,7 +6,7 @@ WitchRider is a static site on **Cloudflare Pages (Free plan)**: project `witchr
 
 | Job | When | What |
 |---|---|---|
-| `verify` | every push and pull request | `npm ci` → lint → typecheck → unit → e2e → build → `scripts/check-pages-limits.mjs dist` → upload `dist` |
+| `verify` | pull requests to `main` and pushes to `main` | `npm ci` → lint → typecheck → unit → e2e → build → `scripts/check-pages-limits.mjs dist` → upload `dist` |
 | `deploy-preview` | pull requests from this repository | deploys `dist` to `https://<branch>.witchrider.pages.dev` and comments the URL on the PR |
 | `deploy-production` | push to `main` (environment `production`) | deploys `dist` to production, then `npm run test:smoke` against https://witchrider.thixpin.me |
 
@@ -30,6 +30,7 @@ These are owner actions; CI never creates or changes the project, domain or DNS.
    - Otherwise add `CNAME witchrider → witchrider.pages.dev` at your DNS provider and wait for Pages to show the domain as active.
 5. **HTTPS**: the certificate is issued and renewed automatically. On a Cloudflare zone, turn on *Always Use HTTPS* and set minimum TLS to 1.2. HSTS and the other security headers come from `public/_headers`.
 6. Optional: redirect `witchrider.pages.dev` to the custom domain with a free Bulk Redirect.
+7. **GitHub repository rules** (set 2026-12-05): default branch `main`; `main` is protected (changes only by pull request, required status check `verify` on an up-to-date branch, conversations resolved, no force-push or deletion; admins may override in an emergency); environment `production` deploys only from `main`.
 
 ## Manual deploy and rollback
 

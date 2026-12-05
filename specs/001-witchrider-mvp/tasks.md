@@ -34,7 +34,7 @@ description: "Task list for WitchRider MVP"
 - [X] T007 [P] Create `index.html`, `src/main.ts` and `src/styles.css` that mount an app root, a canvas and a DOM overlay
 - [X] T008 [P] Extend `.gitignore` with `node_modules/`, `dist/`, `test-results/`, `playwright-report/`
 - [X] T009 [P] Create `docs/implementation-status.md` and `docs/traceability.md` (FR/SC → tasks → tests table seeded from this file) (FR-022)
-- [X] T010 [P] Create `.github/workflows/ci.yml` with the `verify` job from research.md R-13 (on `pull_request` and every push; `permissions: contents: read`; Node from `engines`; npm and Playwright browser caches; `npm ci`, lint, typecheck, test, `playwright install --with-deps chromium`, `test:e2e`, build, upload `dist` artifact; actions pinned to commit SHAs). Steps for scripts that do not exist yet are added as their tasks land (FR-023)
+- [X] T010 [P] Create `.github/workflows/ci.yml` with the `verify` job from research.md R-13 (on `pull_request` to `main` and push to `main`; `permissions: contents: read`; Node from `engines`; npm and Playwright browser caches; `npm ci`, lint, typecheck, test, `playwright install --with-deps chromium`, `test:e2e`, build, upload `dist` artifact; actions pinned to commit SHAs). Steps for scripts that do not exist yet are added as their tasks land (FR-023)
 
 ---
 
