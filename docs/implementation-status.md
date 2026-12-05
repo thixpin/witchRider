@@ -12,7 +12,7 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 | 4 US2 Camera setup | T044–T068 | done |
 | 5 US3 Tracking loss | T069–T077 | done; camera control drives flight after calibration |
 | Added: FR-026 camera mini preview | T141–T142 | done |
-| 6 US4 Exploration | T078–T089 | in progress: T078 test written (fails until `src/world/world.ts` exists) |
+| 6 US4 Exploration | T078–T089 | done: seeded world (terrain, city, river valley, forest, mountains, sky, rings), Free Flight |
 
 ## Check results
 
@@ -34,13 +34,16 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 | 2026-12-05 | FR-026: `npm run test:e2e` | 15 tests pass, incl. camera-pip ×3 |
 | 2026-12-05 | FR-026: `npm run lint`, `npm run typecheck` | pass except `tests/unit/world-seed.test.ts` (missing Phase 6 module) |
 | 2026-12-05 | FR-026: `npm run build` | pass; `dist/` has no `window.__witchrider` hook or pose stub (only the `__witchrider_probe__` storage probe key) |
+| 2026-12-05 | Phase 6: `npm run lint`, `npm run typecheck`, `npm run build`, `check-pages-limits` | pass (8 files, ~21.8 MB) |
+| 2026-12-05 | Phase 6: `npm test` | 21 files, 141 tests pass (world seed hash, course validity for 3 seeds) |
+| 2026-12-05 | Phase 6: `npm run test:e2e` | 17 tests pass |
 
 ## Deployment
 
 | Date | Check | Result |
 |---|---|---|
 | 2026-12-05 | GitHub secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (repository and `production` environment) | present (names only checked) |
-| 2026-12-05 | `dig witchrider.thixpin.me` | does not resolve yet: custom domain/DNS not set up or not propagated |
+| 2026-12-05 | `dig @1.1.1.1 witchrider.thixpin.me` | resolves (Cloudflare zone, proxied); HTTPS certificate valid, HTTP → HTTPS 301; origin 522 until first deploy |
 | 2026-12-05 | `https://witchrider.pages.dev` | HTTP 522 (no deployment yet) |
 | 2026-12-05 | `actionlint .github/workflows/ci.yml` | pass; deploy jobs not yet run on GitHub (unverified) |
 | 2026-12-05 | `tests/e2e/static-build.spec.ts` (production CSP applied in browser) | pass: CSP enforced, menu and real pose model work |
@@ -51,7 +54,6 @@ Physical camera checks: unverified. Performance: unmeasured. See `docs/manual-ca
 
 ## Known limitations
 
-- US1 uses a placeholder flat scene until US4 adds the seeded world.
 - Settings now load from storage on start, but only the camera preview corner is saved so far; full settings persistence (debounced writes, Settings screen) is T110–T111.
 - Main bundle is ~579 kB (Three.js); Vite warns about chunk size. Not yet optimised.
 - Real MediaPipe model loading is covered by `tests/e2e/camera-model.spec.ts` (fake camera, headless Chromium): model and WASM load with HTTP 200 from this origin, `.wasm` is `application/wasm`, inference runs, no console errors. Pose accuracy with a real camera and person: unverified.
