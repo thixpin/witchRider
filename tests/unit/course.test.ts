@@ -60,6 +60,33 @@ describe.each(SEEDS)('course for seed %i', (seed) => {
     }
   });
 
+  it('keeps every ring at least 3 m from any obstacle (FR-029)', () => {
+    for (const r of rings) expect(collision.sweep(r.center, r.center, r.radius + 3).hit, `ring ${r.index}`).toBe(false);
+  });
+
+  it('keeps the straight path between consecutive rings at least 4 m from any obstacle (FR-029)', () => {
+    const points = [w.course.spawn.position, ...rings.map((r) => r.center)];
+    for (let i = 1; i < points.length; i++) expect(collision.sweep(points[i - 1]!, points[i]!, 4).hit, `segment to ring ${i - 1}`).toBe(false);
+  });
+
+  it('places most rings low, the ring bottom at most 12 m above the ground (FR-029)', () => {
+    const low = rings.filter((r) => r.center.y - r.radius - collision.groundHeight(r.center.x, r.center.z) <= 12);
+    expect(low.length / rings.length).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it('weaves close to buildings and trees: several rings within 30 m of one (FR-029)', () => {
+    const near = rings.filter((r) => {
+      const edge = (d: number): boolean => d - r.radius <= 30;
+      const nearBuilding = w.buildings.some((b) => {
+        const dx = Math.max(b.min.x - r.center.x, 0, r.center.x - b.max.x);
+        const dz = Math.max(b.min.z - r.center.z, 0, r.center.z - b.max.z);
+        return edge(Math.hypot(dx, dz));
+      });
+      return nearBuilding || w.trees.some((t) => edge(Math.hypot(t.x - r.center.x, t.z - r.center.z) - t.radius));
+    });
+    expect(near.length).toBeGreaterThanOrEqual(5);
+  });
+
   it('guides the player through the city, river valley, forest and mountains', () => {
     const visited = new Set(rings.map((r) => w.regionAt(r.center.x, r.center.z)));
     for (const region of ['city', 'riverValley', 'forest', 'mountains'] as const) expect(visited.has(region), region).toBe(true);
