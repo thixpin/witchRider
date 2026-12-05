@@ -17,6 +17,18 @@ npm run build        # outputs dist/
 npm run preview      # serve dist/ locally
 ```
 
+## Rebake the Yangon map (maintainers only)
+
+The map in `public/maps/yangon/` is committed; the game never contacts OpenStreetMap.
+
+```bash
+node scripts/bake-yangon-map.mjs --offline   # rebake from the cached download in .cache/osm/ (byte-identical output)
+node scripts/bake-yangon-map.mjs --refresh   # download a new Overpass snapshot first (new OSM date, new hashes)
+node scripts/bake-yangon-map.mjs --measure   # print street widths and height statistics only
+```
+
+After a refresh, update the snapshot date in `docs/licenses.md` and run `npm test`.
+
 ## Automated validation (SC-003)
 
 ```bash

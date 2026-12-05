@@ -1,6 +1,6 @@
 # Implementation status
 
-Feature: `specs/001-witchrider-mvp` (tasks T001–T148). Only results that were actually run are recorded here.
+Feature: `specs/001-witchrider-mvp` (tasks T001–T177). Only results that were actually run are recorded here.
 
 ## Progress
 
@@ -17,6 +17,8 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T148). Only results that were 
 | 8 US6 Time trial | T100–T105 | done: best valid time kept across reloads, debug override invalidates |
 | 9 US7 Settings, a11y, audio | T106–T117 | done: Settings and Controls screens, settings store, procedural audio, notices, HUD readability measured |
 | Added: rider, speed, low course, favicon | T143–T148 | done: FR-027–FR-030 |
+| Added: Yangon city, Ring Hunt, gems, map cache, landmarks | T149–T166, T168, T169 | done: FR-031–FR-040, arrow keys, speed control |
+| Added: People's Park start, archetypes, stupa, street life, rider detail | T170–T177 | done: FR-027, FR-028, FR-041–FR-046; SC-013 partial (p95 frame 18.6 ms) |
 | 10 US8 Delivery | T118–T131 | partial: CI/CD and deployment live; T118, T126–T129 pending |
 
 ## Check results
@@ -46,6 +48,10 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T148). Only results that were 
 | 2026-12-05 | Phases 7–9 + T143–T148: `npm test` | 30 files, 187 tests pass |
 | 2026-12-05 | Phases 7–9 + T143–T148: `npm run test:e2e` | 27 tests pass (3 local workers), incl. race, time trial, settings, keyboard a11y, HUD readability at 1280×720 and 1920×1080 |
 
+| 2026-12-05 | T170–T177: `npm run lint`, `npm run typecheck` | pass |
+| 2026-12-05 | T170–T177: `npm test` | 44 files, 359 tests pass |
+| 2026-12-05 | T170–T177: `npm run test:e2e` | 31 tests pass (3 local workers) |
+
 ## Deployment
 
 | Date | Check | Result |
@@ -60,7 +66,21 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T148). Only results that were 
 
 ## Hardware and performance
 
-Physical camera checks: unverified. Performance: unmeasured. See `docs/manual-camera-checklist.md` and `docs/performance.md` once created.
+Physical camera checks: unverified.
+
+Performance (SC-013), measured 2026-12-05 on the maintainer's Apple M5 (Chromium via Playwright, ANGLE Metal, 1920×1080, Medium quality, headed), 30 s autopilot Ring Hunt from the People's Park start:
+
+| Measure | Result |
+|---|---|
+| Average frame rate | 60.0 FPS (display vsync cap; headroom unmeasured) |
+| Frame time p95 / worst per 5 s window | 18.6 ms / 18.7 ms (target p95 ≤ 18 ms: missed by 0.6 ms) |
+| Draw calls | 175–214 (target ≤ 260) |
+| Triangles | 631k–755k |
+| JS heap | 146–170 MiB (GPU memory and process RAM unmeasured) |
+| Loaded chunks / geometries | plateau at 41 chunks, ~635 geometries (far chunks are evicted) |
+| Map size | 169 chunks 1,951 KiB + manifest 73 KiB ≈ 1.98 MiB raw, ~634 KiB gzipped |
+
+The e2e browser uses software rendering (SwiftShader) and draws the city at 3–5 FPS; e2e builds let the fixed-step simulation catch up by up to 30 steps per frame (production keeps 5), and the camera specs start at Low quality so tracking timings hold.
 
 ## Known limitations
 

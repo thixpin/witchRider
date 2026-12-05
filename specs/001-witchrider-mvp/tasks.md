@@ -365,8 +365,8 @@ description: "Task list for WitchRider MVP"
 - [X] T174 [P] Shwedagon stupa geometry and enclosing colliders (`src/world/stupa.ts`, `src/world/landmarks.ts`), tests in `tests/unit/stupa.test.ts` (FR-043)
 - [X] T175 [P] Traffic and pedestrians (`src/world/traffic.ts`), instanced, ≤ 4 draw calls, tests in `tests/unit/traffic.test.ts` (FR-045)
 - [X] T176 HUD township and nearest street; streaming prefetch along the start heading; e2e checks in `tests/e2e/ring-hunt.spec.ts` (FR-041, FR-046)
-- [ ] T177 Measure FPS, draw calls, heap and map size (SC-013) and record them in `docs/implementation-status.md`
-- [ ] T167 Record FR-031 – FR-046, SC-011 – SC-013 in `docs/traceability.md` and `docs/implementation-status.md`, the bake command in `quickstart.md`, and run lint, typecheck, unit, e2e, build and Pages limits
+- [X] T177 Measure FPS, draw calls, heap and map size (SC-013) and record them in `docs/implementation-status.md`
+- [X] T167 Record FR-031 – FR-046, SC-011 – SC-013 in `docs/traceability.md` and `docs/implementation-status.md`, the bake command in `quickstart.md`, and run lint, typecheck, unit, e2e, build and Pages limits
 
 
 ### Phase Dependencies

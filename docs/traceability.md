@@ -4,7 +4,7 @@ Requirement → tasks → tests. Seeded from `specs/001-witchrider-mvp/tasks.md`
 
 | Req | Summary | Tasks | Tests | Status |
 |---|---|---|---|---|
-| FR-001 | Players MUST be able to fly with the keyboard: A/D steer, W/S pitch, Shift boost, Space br | T028, T030, T031, T034 | tests/e2e/keyboard-flight.spec.ts, tests/unit/flight-bounds.test.ts | done |
+| FR-001 | Players MUST be able to fly with the keyboard: A/D steer, W/S pitch, Shift boost, Space br Arrow keys steer and climb; Q/E and −/= step the cruise speed by 5 m/s | T028, T030, T031, T034, T168, T169 | tests/e2e/keyboard-flight.spec.ts, tests/unit/flight-bounds.test.ts | done |
 | FR-002 | The system MUST offer opt-in camera control with explicit consent, a framing check for sho | T047, T050, T055, T064, T065, T068, T106 | tests/e2e/camera-failure.spec.ts, tests/e2e/settings.spec.ts, tests/unit/calibration.test.ts | done |
 | FR-003 | After 300 ms without reliable camera input, the system MUST return steering and pitch to n | T069, T071, T072, T077 | tests/e2e/camera-flight.spec.ts, tests/integration/loss-no-acceleration.test.ts, tests/unit/tracking-status.test.ts | done |
 | FR-004 | The system MUST generate a repeatable world from a seed, with a city, river valley, forest | T078, T080 | tests/e2e/free-flight-keyboard.spec.ts, tests/unit/world-seed.test.ts | done |
@@ -30,10 +30,26 @@ Requirement → tasks → tests. Seeded from `specs/001-witchrider-mvp/tasks.md`
 | FR-025 | Hosting and CI/CD MUST cost $0 per month: Cloudflare Pages Free plan with no paid add-ons, | T123, T125, T131 | — | partial: Free plan in use; cost record T123/T131 pending |
 | FR-022 | The project MUST keep an implementation status document and a requirement-to-test traceabi | T009, T128, T139 | — | partial: status and traceability kept; T128/T139 pending |
 | FR-026 | During camera-controlled flight the system MUST offer a mini camera preview in a selectab | T141, T142 | tests/unit/camera-pip.test.ts, tests/e2e/camera-pip.spec.ts | done |
-| FR-027 | The rider MUST read as a dynamic broom flyer: forward lean, hands on the handle, legs straddling, pointed hat, wind-blown cape, roll on turns | T143, T144 | tests/unit/rider-animation.test.ts | done |
-| FR-028 | Flight MUST feel fast: cruise 30/42/55 m/s, boost 75 m/s, speed-based FOV, shake and speed lines, reduced by Reduced motion | T145, T146 | tests/unit/reduced-motion.test.ts, tests/e2e/settings.spec.ts, tests/e2e/camera-flight.spec.ts | done |
+| FR-027 | Detailed original broom flyer: lean, hands on the shaft, straddling legs, bent worn hat, tattered soot-charcoal cloak that billows with speed, bank and wind, bristle broom tail; ≤ 4 draw calls; camera keeps rider in view | T143, T144, T170 | tests/unit/rider-animation.test.ts, tests/unit/chase-camera.test.ts | done (look unverified on a real display beyond the recorded screenshots) |
+| FR-028 | Flight MUST feel fast: cruise 35/50/65 m/s, boost 90 m/s, speed-based FOV, shake, speed lines and wind, reduced by Reduced motion; tracking loss never raises speed | T145, T146, T171 | tests/unit/reduced-motion.test.ts, tests/e2e/settings.spec.ts, tests/e2e/camera-flight.spec.ts | done |
 | FR-029 | Course rings MUST sit low (3–12 m) weaving between buildings and trees with ring margin 3 m and path margin 4 m | T147 | tests/unit/course.test.ts, tests/integration/course-run.test.ts | done |
 | FR-030 | The site MUST show an original favicon served from its own origin | T148 | tests/e2e/static-build.spec.ts, tests/smoke/deployed.spec.ts | done |
+| FR-031 | Static offline map of nine inner Yangon townships from OSM, chunked with a hashed manifest, `© OpenStreetMap contributors` in docs and UI | T150, T151, T166, T172 | tests/unit/yangon-map.test.ts, tests/e2e/ring-hunt.spec.ts, tests/e2e/keyboard-a11y.spec.ts | done |
+| FR-032 | 12 km world with the map at the centre; outskirts forest, river valley, mountains | T160 | tests/unit/world-seed.test.ts | done |
+| FR-033 | Chunks around the broom first, prefetch along the heading, evict far chunks, hold the sim until colliders are ready | T156, T157, T161 | tests/unit/map-streamer.test.ts, tests/integration/hunt-run.test.ts | done (eviction plateau measured, see implementation status) |
+| FR-034 | Chunks kept in Cache Storage and reused while their SHA-256 matches; same-origin only | T158, T159, T165 | tests/unit/map-cache.test.ts, tests/e2e/map-cache.spec.ts | done |
+| FR-035 | Instanced buildings; collision boxes are the drawn boxes | T153, T155, T160, T173 | tests/unit/collision.test.ts, tests/unit/city-chunks.test.ts | done |
+| FR-036 | Ring Hunt: 3 minutes, seeded street rings, narrow-gap bonus, HUD score and time | T162, T163, T164 | tests/unit/ring-hunt.test.ts, tests/integration/hunt-run.test.ts, tests/e2e/ring-hunt.spec.ts | done |
+| FR-037 | Passed rings disappear at once in every mode; low Yangon race course | T161, T164 | tests/unit/rings-vanish.test.ts, tests/unit/course.test.ts, tests/integration/course-run.test.ts | done |
+| FR-038 | Secret gems in tucked-away spots: vanish on pickup with sparkle and chime, bonus, HUD count | T162, T163, T164 | tests/unit/gems.test.ts, tests/unit/map-spots.test.ts, tests/e2e/ring-hunt.spec.ts | done |
+| FR-039 | Varied buildings: heights, facade and roof styles, procedural facade textures | T150, T160, T172 | tests/unit/yangon-map.test.ts, tests/unit/city-chunks.test.ts | done |
+| FR-040 | Distinct landmark geometry from a curated table; colliders enclose; HUD names nearby landmark | T150, T155, T161 | tests/unit/map-spots.test.ts, tests/unit/city-chunks.test.ts | done |
+| FR-041 | Start in People's Park 12 m up facing Shwedagon, clear takeoff line, first ring ahead, prefetch along that heading | T172, T176 | tests/unit/course.test.ts, tests/e2e/ring-hunt.spec.ts | done |
+| FR-042 | Building archetypes with archetype heights; stepped tiers that are also the colliders, no extra draw calls | T172, T173 | tests/unit/yangon-map.test.ts, tests/unit/city-chunks.test.ts | done |
+| FR-043 | Multi-tiered Shwedagon-style stupa with platform and shrines; colliders enclose it | T174 | tests/unit/stupa.test.ts, tests/unit/map-spots.test.ts | done (proportions approximate) |
+| FR-044 | Roadside trees, lamps and signboards clear of rings, gems, course and takeoff line; richer streets | T172, T173 | tests/unit/map-spots.test.ts, tests/unit/city-chunks.test.ts | done |
+| FR-045 | Instanced vehicles and pedestrians, ≤ 4 draw calls, deterministic, scenery only | T175, T176 | tests/unit/traffic.test.ts | done |
+| FR-046 | HUD shows township and nearest named street | T172, T176 | tests/unit/yangon-map.test.ts, tests/e2e/ring-hunt.spec.ts | done |
 | SC-001 | An automated keyboard run completes the seeded course with every ring counted exactly once | T090, T092, T093 | tests/e2e/race-keyboard.spec.ts, tests/integration/course-run.test.ts, tests/support/autopilot.ts, tests/unit/ring-crossing.test.ts | done |
 | SC-002 | With synthetic input, tracking loss meets FR-003 timings within one simulation step, speed | T050, T069, T070, T071, T072, T077 | tests/e2e/camera-failure.spec.ts, tests/e2e/camera-flight.spec.ts, tests/integration/loss-no-acceleration.test.ts, tests/unit/stale-samples.test.ts, tests/unit/tracking-status.test.ts | done |
 | SC-003 | From a clean clone, a locked dependency install, lint, type check, unit tests, browser tes | T130 | — | planned |
@@ -44,3 +60,6 @@ Requirement → tasks → tests. Seeded from `specs/001-witchrider-mvp/tasks.md`
 | SC-008 | Every push to `main` with passing checks is live at https://witchrider.thixpin.me within 1 | T124, T131 | — | partial: deploys from `main` verified once; timing unmeasured |
 | SC-009 | The post-deploy smoke test confirms a valid HTTPS certificate, an HTTP-to-HTTPS redirect,  | T120 | tests/smoke/deployed.spec.ts | done |
 | SC-010 | Monthly hosting and CI/CD cost is $0, and the build stays within the Cloudflare Pages Free | T123, T131 | — | partial: Pages limits checked in CI; cost record pending |
+| SC-011 | Second load with an unchanged map fetches only the manifest; changed hashes refetch only changed chunks | T158, T159, T165 | tests/e2e/map-cache.spec.ts, tests/unit/map-cache.test.ts | done |
+| SC-012 | Hunt rings and gems keep 3 m from colliders; autopilot Ring Hunt passes ≥ 5 rings in 3 min with passed rings removed | T154, T162, T164 | tests/unit/map-spots.test.ts, tests/integration/hunt-run.test.ts | done |
+| SC-013 | 60 FPS (p95 ≤ 18 ms) with ≤ 260 draw calls during a 30 s autopilot Ring Hunt on the maintainer's GPU; map about 2 MB | T177 | manual measurement (docs/implementation-status.md), tests/unit/yangon-map.test.ts (size) | partial: 60.0 FPS average and 175–214 draw calls met; p95 18.6 ms misses 18 ms |

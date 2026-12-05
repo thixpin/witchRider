@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pose } from '../fixtures/poses';
 import { gumCalls, instrumentCamera, setPose } from '../support/camera';
-import { pageErrors, state } from '../support/game';
+import { lowQuality, pageErrors, state } from '../support/game';
 
 const settle = (page: Page) => page.waitForTimeout(300);
 
@@ -26,6 +26,7 @@ async function checkDirections(page: Page) {
 
 test('consent, calibration with rejection, direction check in both preview modes, debug panel', async ({ page }) => {
   await instrumentCamera(page);
+  await lowQuality(page);
   await page.goto('/?test=1&pose=stub');
 
   await page.getByRole('button', { name: 'Calibration' }).click();

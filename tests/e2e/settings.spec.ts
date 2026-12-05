@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FLIGHT } from '../../src/config/tuning';
 import { gumCalls, instrumentCamera, liveTracks } from '../support/camera';
-import { holdSim, openGame, pageErrors, state, storedSettings } from '../support/game';
+import { holdSim, lowQuality, openGame, pageErrors, state, storedSettings } from '../support/game';
 
 const settingsScreen = (page: Page) => page.getByRole('region', { name: 'Settings' });
 const group = (page: Page, name: string) => settingsScreen(page).getByRole('radiogroup', { name });
@@ -81,6 +81,7 @@ test('each preference survives reload and takes effect', async ({ page }) => {
 
 test('camera in Settings needs consent first; after reload the saved camera mode keeps keyboard active and opens no camera', async ({ page }) => {
   await instrumentCamera(page);
+  await lowQuality(page);
   await openGame(page, 'pose=stub');
   await openSettings(page);
   await group(page, 'Control mode').getByRole('radio', { name: 'Camera' }).check();
