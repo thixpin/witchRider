@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { QUALITY } from '../config/quality';
-import { FLIGHT, SIM } from '../config/tuning';
+import { FLIGHT, SIM, WORLD } from '../config/tuning';
 import { ChaseCamera } from '../flight/chase-camera';
 import { CollisionWorld } from '../flight/collision';
 import { applyBounds } from '../flight/bounds';
@@ -24,7 +24,7 @@ import { Hud } from '../ui/hud';
 import { createMainMenu, type MainMenu, type MenuItem } from '../ui/main-menu';
 import { createPauseMenu, type PauseMenu } from '../ui/pause-menu';
 import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
-import { createPlaceholderScene, type SceneContent } from '../world/placeholder-scene';
+import { buildWorld, generateWorldLayout, type BuiltWorld, type WorldLayout } from '../world/world';
 import { browserCapabilities } from './capabilities';
 import { ControlSwitch } from './control-switch';
 import { GameLoop } from './game-loop';
@@ -48,7 +48,8 @@ export class Game {
   private readonly scene = new THREE.Scene();
   private readonly chase = new ChaseCamera();
   private readonly rider = new RiderModel();
-  private readonly content: SceneContent;
+  private readonly layout: WorldLayout;
+  private readonly world: BuiltWorld;
   private readonly collision: CollisionWorld;
   private readonly keyboard = new KeyboardProvider(window);
   private provider: InputProvider = this.keyboard;
@@ -74,11 +75,12 @@ export class Game {
 
   constructor(canvas: HTMLCanvasElement, overlay: HTMLElement) {
     this.renderer = new Renderer(canvas, this.settings.quality);
-    this.content = createPlaceholderScene();
-    this.collision = new CollisionWorld(this.content.colliders);
-    this.scene.background = this.content.background;
-    this.scene.fog = new THREE.FogExp2(this.content.background, QUALITY[this.settings.quality].fogDensity);
-    this.scene.add(this.content.group, this.rider.root);
+    this.layout = generateWorldLayout(WORLD.seed);
+    this.world = buildWorld(this.layout, this.settings.quality);
+    this.collision = new CollisionWorld(this.world.colliders);
+    this.scene.background = this.world.background;
+    this.scene.fog = new THREE.FogExp2(this.world.background, QUALITY[this.settings.quality].fogDensity);
+    this.scene.add(this.world.group, this.rider.root);
     this.chase.setFar(QUALITY[this.settings.quality].drawDistance);
     this.chase.setDistance(this.settings.chaseDistance);
     this.chase.reducedMotion = this.settings.reducedMotion;
@@ -269,7 +271,7 @@ export class Game {
 
   private begin(mode: Mode): void {
     this.mode = mode;
-    const { spawn } = this.content;
+    const { spawn } = this.layout.course;
     const camera = this.cameraFlight();
     this.provider = camera ? this.webcam : this.keyboard;
     // Camera flights start slow; throttle then ramps up over at least 1 s.
@@ -387,8 +389,9 @@ export class Game {
       this.rider.root.visible = false;
       const t = this.menuTime * 0.05;
       const cam = this.chase.camera;
-      cam.position.set(Math.sin(t) * 260, 140, Math.cos(t) * 260 - 400);
-      cam.lookAt(0, 60, -400);
+      // Slow orbit around the city skyline.
+      cam.position.set(-900 + Math.sin(t) * 520, 220, 1000 + Math.cos(t) * 520);
+      cam.lookAt(-900, 60, 1000);
     }
     this.renderer.render(this.scene, this.chase.camera);
   }
@@ -400,6 +403,8 @@ export class Game {
       mode: this.mode,
       paused: this.paused,
       simTime: c?.time ?? 0,
+      timerMs: null,
+      world: { seed: this.layout.seed, ringCount: this.layout.course.rings.length, nextRing: null },
       camera: {
         status: this.webcam.currentStatus,
         consented: this.control.consented,

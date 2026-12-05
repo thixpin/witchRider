@@ -33,6 +33,8 @@ export const TRACKING = {
 } as const;
 
 export const WORLD = {
+  /** Seed for the MVP world and course (FR-004). */
+  seed: 20261205,
   size: 4000,
   half: 2000,
   minAltitude: 5,
