@@ -4,8 +4,8 @@ import { FLIGHT, SIM, WORLD } from '../config/tuning';
 import { ChaseCamera } from '../flight/chase-camera';
 import { CollisionWorld } from '../flight/collision';
 import { applyBounds } from '../flight/bounds';
-import { createFlightState, type FlightState } from '../flight/flight-state';
-import { resolveMotion } from '../flight/respawn';
+import { createFlightState, type FlightState, type Vec3 } from '../flight/flight-state';
+import { resolveMotion, respawned, withRespawnPoint } from '../flight/respawn';
 import { RiderModel } from '../flight/rider-model';
 import { step } from '../flight/step';
 import type { TrackingStatus } from '../input/control-state';
@@ -25,10 +25,13 @@ import { createMainMenu, type MainMenu, type MenuItem } from '../ui/main-menu';
 import { createPauseMenu, type PauseMenu } from '../ui/pause-menu';
 import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
 import { FreeFlight, bearingArrow } from '../gameplay/free-flight';
+import { RaceMode } from '../gameplay/race-mode';
+import type { Course } from '../world/course';
 import { buildWorld, generateWorldLayout, type BuiltWorld, type WorldLayout } from '../world/world';
 import { browserCapabilities } from './capabilities';
 import { ControlSwitch } from './control-switch';
 import { GameLoop } from './game-loop';
+import { e2eCourse } from './e2e-options';
 import { e2ePoseLoader } from './pose-stub';
 import { Renderer } from './renderer';
 import { ScreenRouter } from './screens';
@@ -51,7 +54,9 @@ export class Game {
   private readonly rider = new RiderModel();
   private readonly layout: WorldLayout;
   private readonly world: BuiltWorld;
+  private readonly course: Course;
   private free: FreeFlight | null = null;
+  private race: RaceMode | null = null;
   private readonly collision: CollisionWorld;
   private readonly keyboard = new KeyboardProvider(window);
   private provider: InputProvider = this.keyboard;
@@ -79,6 +84,7 @@ export class Game {
     this.renderer = new Renderer(canvas, this.settings.quality);
     this.layout = generateWorldLayout(WORLD.seed);
     this.world = buildWorld(this.layout, this.settings.quality);
+    this.course = e2eCourse(this.layout.course);
     this.collision = new CollisionWorld(this.world.colliders);
     this.scene.background = this.world.background;
     this.scene.fog = new THREE.FogExp2(this.world.background, QUALITY[this.settings.quality].fogDensity);
@@ -172,6 +178,7 @@ export class Game {
   private onMenu(item: MenuItem): void {
     if (item === 'play') this.begin('play');
     if (item === 'free') this.begin('free');
+    if (item === 'race') this.begin('race');
     if (item === 'calibration') {
       const camera = browserCapabilities(true).camera;
       if (!camera.available) {
@@ -281,8 +288,9 @@ export class Game {
 
   private begin(mode: Mode): void {
     this.mode = mode;
-    const { spawn } = this.layout.course;
-    this.free = mode === 'free' ? new FreeFlight(this.layout.course.rings) : null;
+    const { spawn, rings } = this.course;
+    this.free = mode === 'free' ? new FreeFlight(rings) : null;
+    this.race = mode === 'race' || mode === 'trial' ? new RaceMode(mode, rings) : null;
     this.world.rings.setNext(0);
     const camera = this.cameraFlight();
     this.provider = camera ? this.webcam : this.keyboard;
@@ -303,6 +311,7 @@ export class Game {
   private pause(message = ''): void {
     if (!this.mode || this.paused) return;
     this.paused = true;
+    this.race?.state.pause();
     this.pauseMenu.setMessage(message);
     this.pauseMenu.setResumeEnabled(true);
     this.pauseMenu.setPreviewOption(this.provider === this.webcam ? previewCornerLabel(this.settings.cameraPreview) : null);
@@ -321,6 +330,7 @@ export class Game {
       if (status === 'inactive') void this.control.startCamera().catch(() => undefined);
     }
     this.paused = false;
+    this.race?.state.resume();
     (document.activeElement as HTMLElement | null)?.blur();
     this.router.hide();
   }
@@ -331,6 +341,8 @@ export class Game {
 
   private toMenu(): void {
     this.mode = null;
+    this.race = null;
+    this.free = null;
     this.paused = false;
     this.prev = this.curr = null;
     this.keyboard.stop();
@@ -361,16 +373,45 @@ export class Game {
     const control = this.provider.sample(performance.now());
     // Hold the broom while the camera and model start; nothing moves until tracking begins.
     if (control.status === 'calibrating' || control.status === 'inactive') return;
+    if (this.race) {
+      if (this.race.state.phase === 'finished') return;
+      this.race.tick(dt * 1000);
+      // The broom waits at the start during the countdown.
+      if (this.race.state.phase !== 'running') return;
+    }
     const moved = step(this.curr, control, dt, { cruiseSpeed: this.cruiseSpeed() });
     const resolved = resolveMotion(this.curr, moved, this.collision);
     const bounded = applyBounds(resolved, dt);
     this.prev = this.curr;
     this.curr = bounded.state;
+    if (this.race) this.onRaceEvents();
     if (this.free?.update(this.prev.position, this.curr.position)) {
       this.world.rings.setNext(this.free.next);
       announce(this.free.next === null ? 'Route complete. Fly anywhere you like.' : `Ring passed. Next ring ${this.free.next + 1}.`);
     }
     this.warning = bounded.warning;
+  }
+
+  private onRaceEvents(): void {
+    const { race, prev, curr } = this;
+    if (!race || !prev || !curr) return;
+    const e = race.update(prev.position, curr.position, respawned(prev, curr));
+    if (e.respawnPoint) this.curr = withRespawnPoint(curr, e.respawnPoint);
+    if (e.missed !== undefined) announce(`Missed ring ${e.missed + 1}. Turn back and fly through it.`);
+    if (e.passed === undefined) return;
+    this.world.rings.setNext(race.target?.index ?? null);
+    if (e.finished) this.finishRace();
+    else announce(`Ring ${e.passed + 1} of ${race.rings.length}.`);
+  }
+
+  private finishRace(): void {
+    const race = this.race;
+    if (!race) return;
+    this.paused = true;
+    this.pauseMenu.setMessage(`Finished in ${(race.state.elapsedMs / 1000).toFixed(1)} s.`);
+    this.pauseMenu.setResumeEnabled(false);
+    this.pauseMenu.setPreviewOption(null);
+    this.router.show('pause');
   }
 
   private draw(alpha: number, frameDt: number): void {
@@ -413,6 +454,11 @@ export class Game {
     this.renderer.render(this.scene, this.chase.camera);
   }
 
+  private targetRing(): { center: Vec3; normal: Vec3 } | null {
+    const ring = this.race ? this.race.target : this.free?.next != null ? this.course.rings[this.free.next] : null;
+    return ring ? { center: ring.center, normal: ring.normal } : null;
+  }
+
   private snapshot(): unknown {
     const c = this.curr;
     return {
@@ -420,8 +466,24 @@ export class Game {
       mode: this.mode,
       paused: this.paused,
       simTime: c?.time ?? 0,
-      timerMs: null,
-      world: { seed: this.layout.seed, ringCount: this.layout.course.rings.length, nextRing: this.free?.next ?? null },
+      timerMs: this.race ? this.race.state.elapsedMs : null,
+      world: {
+        seed: this.layout.seed,
+        ringCount: this.course.rings.length,
+        courseId: this.course.id,
+        nextRing: this.race ? this.race.target?.index ?? null : this.free?.next ?? null,
+        target: this.targetRing(),
+      },
+      race: this.race
+        ? {
+            phase: this.race.state.phase,
+            nextRing: this.race.state.nextRing,
+            missedRing: this.race.state.missedRing,
+            elapsedMs: this.race.state.elapsedMs,
+            valid: this.race.state.valid,
+            countdownMs: this.race.state.countdownRemainingMs,
+          }
+        : null,
       camera: {
         status: this.webcam.currentStatus,
         consented: this.control.consented,
