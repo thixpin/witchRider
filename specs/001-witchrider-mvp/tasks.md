@@ -45,7 +45,7 @@ description: "Task list for WitchRider MVP"
 **⚠️ CRITICAL**: No user story work starts until this phase is complete
 
 - [X] T011 [P] Define tuning constants from research.md in `src/config/tuning.ts`: sim 60 Hz, max 5 catch-up steps, pitch limit ±35°, bank limit 45°, stale 300 ms, lost 1.5 s, resumable after 500 ms reliable, world 4000 m × 4000 m, altitude 5–600 m, edge warning 100 m
-- [ ] T012 [P] Define quality presets in `src/config/quality.ts`: Low/Medium/High DPR caps 1.0/1.5/2.0, shadows, draw distance, vegetation density, fog
+- [X] T012 [P] Define quality presets in `src/config/quality.ts`: Low/Medium/High DPR caps 1.0/1.5/2.0, shadows, draw distance, vegetation density, fog
 - [ ] T013 [P] Define `ControlState`, `TrackingStatus` and clamp/neutral helpers in `src/input/control-state.ts` per data-model.md: "steer [-1, 1]; negative = player's left", "pitch [-1, 1]; positive = climb", "throttle [0, 1]", "confidence [0, 1]; keyboard = 1", status ∈ `inactive | calibrating | tracking | stale | lost | resumable | error` (FR-009)
 - [ ] T014 [P] Define `InputProvider` and `InputError` union exactly as in contracts/input-provider.md in `src/input/input-provider.ts` (FR-009)
 - [ ] T015 [P] Implement `MockProvider` replaying scripted `{t, steer, pitch, confidence, reliable}` entries in `src/input/mock-provider.ts`
