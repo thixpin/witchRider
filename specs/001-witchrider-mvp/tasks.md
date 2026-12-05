@@ -315,7 +315,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T135 Profile render and inference with the debug panel on available hardware; optimize only measured hotspots (instancing, chunk culling, allocation removal) in affected `src/world/` and `src/tracking/` files (constitution IV)
 - [ ] T136 Record measured results, or "unmeasured", in `docs/performance.md` for High and Low quality (SC-004)
 - [ ] T137 Run the manual camera checklist where a webcam is available; record each item as passed, failed or unverified in `docs/manual-camera-checklist.md` (SC-004)
-- [ ] T138 Run every scenario in `specs/001-witchrider-mvp/quickstart.md` and fix regressions
+- [X] T138 Run every scenario in `specs/001-witchrider-mvp/quickstart.md` and fix regressions
 - [ ] T139 Complete `docs/traceability.md` (every FR/SC → tasks → tests) and `docs/implementation-status.md` (done, outstanding, known limitations) (FR-022)
 - [X] T140 [US2] Wire optional prop markers: marker color settings, marker capture in the calibration wizard (`pitchSource: 'marker'`), and `markerLift` from `detectMarkers` in `src/input/webcam-provider.ts` when confidence is high, falling back to wrists otherwise; update data-model Settings first (FR-012; added after Phase 4, detector built in T061)
 - [X] T141 [P] [US2] Write `tests/unit/camera-pip.test.ts` (`cameraPreview` validation and default `bottom-right`, corner cycling, show/hide rule) and `tests/e2e/camera-pip.spec.ts` (preview in the chosen corner during camera flight, matches the mirror setting, `off` hides it, choice survives reload, removed with its stream detached when the flight ends, the camera is unplugged or keyboard flight is used) (FR-026; added after Phase 5)
