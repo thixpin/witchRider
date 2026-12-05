@@ -184,7 +184,7 @@ description: "Task list for WitchRider MVP"
 - [X] T084 [P] [US4] Implement instanced forest with cylinder colliders, density from quality preset, in `src/world/forest.ts`
 - [X] T085 [P] [US4] Implement sky, fog, directional/ambient light, simple clouds and optional shadows in `src/world/sky.ts`
 - [ ] T086 [P] [US4] Implement ring meshes with next-ring highlight in `src/world/rings.ts`
-- [ ] T087 [US4] Implement seeded course generation (spawn transform, ordered rings) in `src/world/course.ts`
+- [X] T087 [US4] Implement seeded course generation (spawn transform, ordered rings) in `src/world/course.ts`
 - [ ] T088 [US4] Assemble world from `WorldConfig` (seed, regions, quality) and replace the placeholder scene in `src/world/world.ts` (depends on T081–T087)
 - [ ] T089 [US4] Implement Free Flight mode (no timer, rings as optional guided route, next-ring arrow) in `src/gameplay/free-flight.ts` and enable it in `src/ui/main-menu.ts`
 
