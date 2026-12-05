@@ -122,7 +122,7 @@ description: "Task list for WitchRider MVP"
 - [X] T054 [P] [US2] Implement browser capability and secure-context checks in `src/app/capabilities.ts` (FR-019)
 - [X] T055 [P] [US2] Implement camera session (`getUserMedia` 640×480 at 30 fps with fallback constraints, device selection, `ended`/`devicechange` → `device-lost`, `stop()` ends all tracks) in `src/input/camera-session.ts` (FR-002, FR-018)
 - [X] T056 [P] [US2] Implement local pose landmarker loader (`VIDEO` mode, model from `/models/`, loads asynchronously without blocking menus or keyboard play, failure → `model-load-failed`) in `src/tracking/pose-landmarker.ts`
-- [ ] T057 [US2] Implement inference loop on its own timer, 30 Hz adapting down to 15 Hz, skipping frames while a call is in flight, with optional worker in `src/tracking/inference.worker.ts` and main-thread fallback, in `src/tracking/inference-loop.ts` (research R-02; depends on T056)
+- [X] T057 [US2] Implement inference loop on its own timer, 30 Hz adapting down to 15 Hz, skipping frames while a call is in flight, main thread (optional worker `src/tracking/inference.worker.ts` deferred: benefit unmeasured, allowed by R-02), in `src/tracking/inference-loop.ts` (research R-02; depends on T056)
 - [X] T058 [P] [US2] Implement reliability check in `src/tracking/reliability.ts`
 - [X] T059 [P] [US2] Implement pose-to-control mapping in `src/tracking/pose-mapping.ts`
 - [X] T060 [P] [US2] Implement outlier, One Euro, dead-zone/hysteresis and clamp filters in `src/tracking/filters.ts` (FR-010)
