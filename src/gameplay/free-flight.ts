@@ -41,18 +41,18 @@ export class FreeFlight {
   }
 
   guidance(pos: Vec3, yaw: number): RingGuidance | null {
-    if (this.next === null) return null;
-    const ring = this.rings[this.next]!;
-    const dx = ring.center.x - pos.x, dz = ring.center.z - pos.z;
-    // Same convention as flight yaw: 0 faces -Z, positive turns left.
-    const target = Math.atan2(-dx, -dz);
-    return {
-      number: this.next + 1,
-      total: this.rings.length,
-      distance: Math.hypot(dx, ring.center.y - pos.y, dz),
-      bearing: wrap(target - yaw),
-    };
+    return this.next === null ? null : ringGuidance(this.rings, this.next, pos, yaw);
   }
+}
+
+/** Direction and distance from `pos` to ring `index` (Free Flight hint and race HUD, FR-016). */
+export function ringGuidance(rings: readonly Ring[], index: number, pos: Vec3, yaw: number): RingGuidance | null {
+  const ring = rings[index];
+  if (!ring) return null;
+  const dx = ring.center.x - pos.x, dz = ring.center.z - pos.z;
+  // Same convention as flight yaw: 0 faces -Z, positive turns left.
+  const target = Math.atan2(-dx, -dz);
+  return { number: index + 1, total: rings.length, distance: Math.hypot(dx, ring.center.y - pos.y, dz), bearing: wrap(target - yaw) };
 }
 
 const ARROWS = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗'];

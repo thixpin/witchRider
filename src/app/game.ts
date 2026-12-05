@@ -24,9 +24,9 @@ import { announce } from '../ui/a11y';
 import { Hud } from '../ui/hud';
 import { createMainMenu, type MainMenu, type MenuItem } from '../ui/main-menu';
 import { createPauseMenu, type PauseMenu } from '../ui/pause-menu';
-import { createResultsScreen, type ResultsScreen } from '../ui/results';
+import { createResultsScreen, formatRaceTime, type ResultsScreen } from '../ui/results';
 import { createTrackingPause, type TrackingPause } from '../ui/tracking-pause';
-import { FreeFlight, bearingArrow } from '../gameplay/free-flight';
+import { FreeFlight, bearingArrow, ringGuidance } from '../gameplay/free-flight';
 import { RaceMode } from '../gameplay/race-mode';
 import type { Course } from '../world/course';
 import { buildWorld, generateWorldLayout, type BuiltWorld, type WorldLayout } from '../world/world';
@@ -225,7 +225,13 @@ export class Game {
     return this.settings.controlMode === 'camera' && this.control.consented && this.webcam.calibration !== null;
   }
 
-  private freeFlightHint(s: FlightState): string {
+  /** Bottom hint: direction and distance to the next ring (Free Flight, Race, Time Trial). */
+  private ringHint(s: FlightState): string {
+    if (this.race) {
+      const target = this.race.target;
+      const g = target ? ringGuidance(this.race.rings, target.index, s.position, s.yaw) : null;
+      return g ? `Next ring ${bearingArrow(g.bearing)} ${Math.round(g.distance)} m` : '';
+    }
     if (!this.free) return '';
     const g = this.free.guidance(s.position, s.yaw);
     if (!g) return 'Route complete – fly anywhere';
@@ -445,11 +451,18 @@ export class Game {
       const camera = this.provider === this.webcam;
       const status = this.webcam.currentStatus;
       const stale = camera && status === 'stale';
-      this.hud.setWarning(stale ? 'Tracking weak – slowing down' : this.warning ? 'Edge of the world – turning back' : '');
+      const missed = this.race?.state.missedRing === true;
+      this.hud.setWarning(
+        stale ? 'Tracking weak – slowing down' : missed ? 'Missed ring – turn back' : this.warning ? 'Edge of the world – turning back' : '',
+      );
       const lines = this.paused ? ['Paused'] : [];
+      if (this.race) {
+        const r = this.race.state;
+        lines.push(`Time ${formatRaceTime(r.elapsedMs)}`, `Ring ${Math.min(r.nextRing + 1, r.ringCount)}/${r.ringCount}`);
+      }
       if (camera) lines.push(`Camera ${status === 'calibrating' ? 'starting…' : status} · ${Math.round(this.webcam.snapshot().confidence * 100)}%`);
       this.hud.setStatus(lines);
-      this.hud.setHint(this.freeFlightHint(curr));
+      this.hud.setHint(this.ringHint(curr));
     } else {
       // Slow orbit behind the menu.
       this.rider.root.visible = false;

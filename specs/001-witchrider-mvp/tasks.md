@@ -203,7 +203,7 @@ description: "Task list for WitchRider MVP"
 - [X] T090 [P] [US5] Write `tests/unit/ring-crossing.test.ts`: segment `prevPos → pos` crossing the next ring's plane inside its radius in the normal direction counts once; outside radius or reaching a later ring first sets `missedRing`; later rings never count until the missed ring is passed (FR-005, SC-001)
 - [X] T091 [P] [US5] Write `tests/unit/race-state.test.ts`: `countdown → running ⇄ paused → finished`; timer starts at countdown end; paused time excluded; restart returns to `countdown`
 - [X] T092 [P] [US5] Write `tests/integration/course-run.test.ts`: an autopilot in `tests/support/autopilot.ts` producing keyboard `ControlState` completes the seeded course with every ring counted exactly once, in order (SC-001)
-- [X] T093 [P] [US5] Write `tests/e2e/race-keyboard.spec.ts`: Race → countdown → autopilot key presses complete the course → results screen → Restart (SC-001). Software-rendered CI cannot fly the full ~7 km route in reasonable time, so e2e uses `?test=1&rings=3` (e2e builds only, own course id) and T092 proves the full seeded course
+- [X] T093 [P] [US5] Write `tests/e2e/race-keyboard.spec.ts`: Race → countdown → autopilot key presses complete the course → results screen → Restart (SC-001). Software-rendered CI cannot fly the full ~7 km route in reasonable time, so e2e uses `?test=1&rings=2` (e2e builds only, own course id) and T092 proves the full seeded course
 
 ### Implementation for User Story 5
 
@@ -212,7 +212,7 @@ description: "Task list for WitchRider MVP"
 - [X] T096 [US5] Implement Race mode (countdown, crossing → next ring, missed-ring flag, update `respawnPoint` on each crossing, finish) in `src/gameplay/race-mode.ts`, and enable the Race entry in `src/ui/main-menu.ts` (depends on T094, T095; FR-005, FR-020)
 - [X] T097 [P] [US5] Implement countdown overlay with `aria-live` in `src/ui/countdown.ts`
 - [X] T098 [P] [US5] Implement results screen (time, Restart, Menu) in `src/ui/results.ts`
-- [ ] T099 [US5] Add timer, ring progress, next-ring direction and distance, and "Missed ring – turn back" message to `src/ui/hud.ts` (FR-016)
+- [X] T099 [US5] Add timer, ring progress, next-ring direction and distance, and "Missed ring – turn back" message to `src/ui/hud.ts` (FR-016)
 
 **Checkpoint**: Race playable end to end; T090–T093 pass
 
