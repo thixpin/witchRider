@@ -35,7 +35,7 @@ describe('detectMarker', () => {
     expect(detectMarker(image([{ x: 10, y: 10, size: 4, rgb: [230, 30, 230] }]), MAGENTA)).toBeNull();
     expect(detectMarker(image([{ x: 10, y: 10, size: 5, rgb: [230, 30, 230] }]), MAGENTA)).not.toBeNull();
     // 10% = 1,920 px.
-    expect(detectMarker(image([{ x: 0, y: 0, size: 44, rgb: [230, 30, 230] }]), MAGENTA)).not.toBeNull();
+    expect(detectMarker(image([{ x: 0, y: 0, size: 43, rgb: [230, 30, 230] }]), MAGENTA)).not.toBeNull();
     expect(detectMarker(image([{ x: 0, y: 0, size: 45, rgb: [230, 30, 230] }]), MAGENTA)).toBeNull();
   });
 
