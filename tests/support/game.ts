@@ -22,6 +22,9 @@ export interface GameSnapshot {
   simTime: number;
   warning: boolean;
   flight: FlightSnapshot | null;
+  /** Elapsed race/trial time; null in modes without a timer. */
+  timerMs: number | null;
+  world: { seed: number; ringCount: number; nextRing: number | null } | null;
 }
 
 export async function state(page: Page): Promise<GameSnapshot> {
