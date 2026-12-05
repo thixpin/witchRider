@@ -6,7 +6,7 @@ Hosting: Cloudflare Pages, Free plan, project `witchrider`, production branch `m
 
 | Job | Runs when | Needs | Does | Secrets |
 |---|---|---|---|---|
-| `verify` | every `pull_request`; every push to `main` | none | `npm ci` → lint → typecheck → unit tests → Playwright Chromium install → e2e → build → `scripts/check-pages-limits.mjs dist` → upload `dist` artifact | none |
+| `verify` | every `pull_request`; every push | none | `npm ci` → lint → typecheck → unit tests → Playwright Chromium install → e2e → build → `scripts/check-pages-limits.mjs dist` → upload `dist` artifact | none |
 | `deploy-preview` | `pull_request` whose head repository is this repository | `verify` | download `dist` → `npx wrangler pages deploy dist --project-name=witchrider --branch=<head branch>` → comment preview URL on the PR | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
 | `deploy-production` | push to `main` | `verify` | download `dist` → `npx wrangler pages deploy dist --project-name=witchrider --branch=main` → `BASE_URL=https://witchrider.thixpin.me npm run test:smoke` | same, from GitHub environment `production` |
 
