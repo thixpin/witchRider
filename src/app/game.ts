@@ -18,6 +18,7 @@ import { createCalibrationWizard, type CalibrationWizard } from '../ui/calibrati
 import { createCameraErrorScreen, type CameraErrorScreen } from '../ui/camera-error';
 import { CameraPip, nextPreviewCorner, previewCornerLabel, shouldShowPip } from '../ui/camera-pip';
 import { createConsentScreen } from '../ui/consent-screen';
+import { Countdown } from '../ui/countdown';
 import { createDebugPanel } from '../ui/debug-panel';
 import { announce } from '../ui/a11y';
 import { Hud } from '../ui/hud';
@@ -64,6 +65,7 @@ export class Game {
   private readonly menu: MainMenu;
   private readonly pauseMenu: PauseMenu;
   private readonly hud = new Hud();
+  private readonly countdown = new Countdown();
   private readonly loop: GameLoop;
   private readonly webcam: WebcamProvider;
   private readonly control: ControlSwitch;
@@ -93,7 +95,7 @@ export class Game {
     this.chase.setDistance(this.settings.chaseDistance);
     this.chase.reducedMotion = this.settings.reducedMotion;
 
-    overlay.append(this.hud.element, this.pip.element);
+    overlay.append(this.hud.element, this.pip.element, this.countdown.element);
     this.router = new ScreenRouter(overlay);
     this.menu = createMainMenu((item) => this.onMenu(item));
     this.pauseMenu = createPauseMenu({
@@ -416,6 +418,7 @@ export class Game {
 
   private draw(alpha: number, frameDt: number): void {
     this.frameMs = frameDt * 1000;
+    this.countdown.update(this.race && !this.paused ? this.race.state.countdownRemainingMs : null, performance.now());
     this.syncPip();
     const { prev, curr } = this;
     if (prev && curr) {
