@@ -52,7 +52,7 @@ description: "Task list for WitchRider MVP"
 - [X] T016 [P] Implement seeded `mulberry32` PRNG in `src/world/prng.ts` with test `tests/unit/prng.test.ts`
 - [X] T017 Write `tests/unit/game-loop.test.ts`: fixed 60 Hz steps, at most 5 catch-up steps per frame, interpolation alpha in [0, 1], large frame gaps do not explode
 - [X] T018 Implement fixed-step accumulator loop with render interpolation in `src/app/game-loop.ts` (FR-013; depends on T017)
-- [ ] T019 [P] Implement WebGL2 renderer setup, resize, DPR cap from quality preset, and `dispose()` of geometries/materials/textures in `src/app/renderer.ts`
+- [X] T019 [P] Implement WebGL2 renderer setup, resize, DPR cap from quality preset, and `dispose()` of geometries/materials/textures in `src/app/renderer.ts`
 - [ ] T020 [P] Implement screen router with focus management and a shared `aria-live` announcer in `src/app/screens.ts` and `src/ui/a11y.ts`
 - [ ] T021 [P] Define `Settings` type, defaults and per-field range validation (invalid fields reset individually) in `src/persistence/settings-schema.ts` per data-model.md
 - [ ] T022 Write `tests/unit/storage.test.ts` per contracts/storage.md: unavailable storage → memory store + one-time notice; corrupt JSON or unknown version → defaults + notice; partially invalid → only those fields reset; write failures caught; only keys `witchrider:settings` and `witchrider:best-times` used
