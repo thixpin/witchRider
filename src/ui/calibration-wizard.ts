@@ -78,7 +78,9 @@ export function createCalibrationWizard(h: WizardHandlers, debug: DebugView): Ca
     checkItems.set(d, li);
     checks.append(li);
   }
-  const checkSection = el('div', { hidden: true }, el('p', {}, 'Check each direction: lean right and left, then raise and lower your hands. Do it with the preview mirrored and unmirrored.'), checks);
+  // Done needs the check in both preview modes (FR-002); the badges show the current mode, so say what is left.
+  const progress = el('p', { className: 'check-progress', role: 'status', ariaLabel: 'Direction check progress' });
+  const checkSection = el('div', { hidden: true }, el('p', {}, 'Check each direction: lean right and left, then raise and lower your hands. Do it with the preview mirrored and unmirrored.'), checks, progress);
   debug.element.hidden = true;
 
   const mode = (): 'mirrored' | 'unmirrored' => (h.mirror() ? 'mirrored' : 'unmirrored');
@@ -95,7 +97,12 @@ export function createCalibrationWizard(h: WizardHandlers, debug: DebugView): Ca
     debugToggle.textContent = h.debugVisible() ? 'Hide debug panel' : 'Show debug panel';
     debug.element.hidden = !h.debugVisible();
     for (const [d, li] of checkItems) li.dataset.done = String(checked[mode()].has(d));
-    done.disabled = !(calibrated() && checked.mirrored.size === 4 && checked.unmirrored.size === 4);
+    const m = checked.mirrored.size, u = checked.unmirrored.size;
+    done.disabled = !(calibrated() && m === 4 && u === 4);
+    const counts = `Mirrored ${m}/4 · Unmirrored ${u}/4.`;
+    const left = mode() === 'mirrored' ? u : m;
+    progress.textContent =
+      m === 4 && u === 4 ? `${counts} All directions checked – press Done.` : checked[mode()].size === 4 && left < 4 ? `${counts} Now press Mirror preview and check each direction again.` : counts;
   }
 
   function frame(): void {

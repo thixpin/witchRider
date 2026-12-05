@@ -62,11 +62,18 @@ test('consent, calibration with rejection, direction check in both preview modes
   // Direction check in the current (mirrored) preview, then unmirrored.
   const mirror = page.getByRole('button', { name: 'Mirror preview' });
   await expect(mirror).toHaveAttribute('aria-pressed', 'true');
+  const progress = page.getByRole('status', { name: 'Direction check progress' });
+  await expect(progress).toContainText(/Mirrored [0-4]\/4 · Unmirrored 0\/4/);
   await checkDirections(page);
   await expect(page.getByRole('button', { name: 'Done' })).toBeDisabled();
+  // After one full pass the screen says what is left instead of leaving Done greyed out without a reason.
+  await expect(progress).toContainText('Mirrored 4/4');
+  await expect(progress).toContainText('Unmirrored 0/4');
+  await expect(progress).toContainText('press Mirror preview');
   await mirror.click();
   await expect(mirror).toHaveAttribute('aria-pressed', 'false');
   await checkDirections(page);
+  await expect(progress).toContainText('All directions checked');
   await page.getByRole('button', { name: 'Done' }).click();
 
   expect((await state(page)).camera.calibrated).toBe(true);
