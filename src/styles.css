@@ -53,7 +53,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .hud-tl { top: 16px; left: 16px; }
 .hud-tr { top: 16px; right: 16px; text-align: right; white-space: pre-line; }
 .hud-tr[hidden] { display: none; }
-.hud-center { top: 30%; left: 50%; transform: translateX(-50%); font-size: 1.5rem; color: var(--warn); text-align: center; }
+/* More opaque than other blocks: the orange warning text needs ≥ 4.5:1 even over a white sky. */
+.hud-center { top: 30%; left: 50%; transform: translateX(-50%); font-size: 1.5rem; color: var(--warn); text-align: center; background: rgba(10, 8, 25, 0.9); }
 .hud-center:empty { display: none; }
 .hud-bottom { bottom: 16px; left: 50%; transform: translateX(-50%); }
 .hud-bottom:empty { display: none; }

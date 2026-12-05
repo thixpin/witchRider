@@ -29,6 +29,9 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]
       };
       const rgba = (s: string): number[] => (s.match(/[\d.]+/g) ?? []).map(Number);
       const results: { text: string; size: number; contrast: number }[] = [];
+      // Always measure a warning too (missed ring, weak tracking, loading map), not only when one happens to show.
+      const warning = document.querySelector<HTMLElement>('.hud-center')!;
+      if (!warning.textContent) warning.textContent = 'Missed ring – turn back';
       // Worst case behind a translucent HUD block: a white sky.
       const blocks = [...document.querySelectorAll<HTMLElement>('.hud-block')].filter((b) => b.offsetParent !== null && b.textContent);
       for (const block of blocks) {
