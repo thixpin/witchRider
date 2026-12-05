@@ -21,6 +21,8 @@ function siteHeaders(): Record<string, string> {
 }
 
 test('built site under the production CSP loads the menu and the real pose model from its own origin', async ({ page, baseURL }) => {
+  // Compiling the 15 MB WASM under software GL is slow on 2-core CI runners.
+  test.setTimeout(90_000);
   const headers = siteHeaders();
   expect(headers['content-security-policy']).toContain("connect-src 'self'");
   const origin = new URL(baseURL!).origin;
@@ -60,7 +62,7 @@ test('built site under the production CSP loads the menu and the real pose model
   problems.length = 0;
   await page.getByRole('button', { name: 'Calibration' }).click();
   await page.getByRole('button', { name: 'Turn on camera' }).click();
-  await expect(page.getByRole('button', { name: 'Capture neutral pose' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Capture neutral pose' })).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Show debug panel' }).click();
   await expect(page.getByRole('region', { name: 'Tracking debug' })).toContainText(/Inference\s+[1-9]\d* Hz/, { timeout: 15_000 });
 
