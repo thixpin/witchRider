@@ -234,7 +234,7 @@ description: "Task list for WitchRider MVP"
 
 - [X] T103 [US6] Implement best-times read/write on the storage adapter in `src/persistence/best-times.ts`
 - [X] T104 [US6] Implement Time Trial mode reusing Race mode with a `valid` flag cleared by debug/tuning overrides in `src/gameplay/time-trial.ts`. The MVP's only override is the debug panel: showing it at any time during a run clears `valid`; there are no tuning overrides
-- [ ] T105 [US6] Show personal best on mode select and results, and enable Time Trial in `src/ui/main-menu.ts` and `src/ui/results.ts`
+- [X] T105 [US6] Show personal best on mode select and results, and enable Time Trial in `src/ui/main-menu.ts` and `src/ui/results.ts`
 
 **Checkpoint**: Time trial with persistent best; T100–T102 pass
 

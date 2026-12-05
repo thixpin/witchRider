@@ -12,6 +12,7 @@ import type { TrackingStatus } from '../input/control-state';
 import type { InputProvider } from '../input/input-provider';
 import { KeyboardProvider } from '../input/keyboard-provider';
 import { WebcamProvider } from '../input/webcam-provider';
+import { BestTimes } from '../persistence/best-times';
 import { DEFAULT_SETTINGS, validateSettings, type Settings } from '../persistence/settings-schema';
 import { STORAGE_KEYS, VersionedStorage, browserStorage, type StorageNotice } from '../persistence/storage';
 import { createCalibrationWizard, type CalibrationWizard } from '../ui/calibration-wizard';
@@ -47,9 +48,10 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** Owns the loop and wires input → simulation → rendering → UI. */
 export class Game {
-  private storageNotice = '';
+  private readonly storageNotices: string[] = [];
   private readonly storage = new VersionedStorage(browserStorage, (n) => this.onStorageNotice(n));
   private readonly settings: Settings = this.storage.load(STORAGE_KEYS.settings, (d) => validateSettings(d).settings, { ...DEFAULT_SETTINGS });
+  private readonly bestTimes = new BestTimes(this.storage);
   private readonly pip = new CameraPip();
   private readonly renderer: Renderer;
   private readonly scene = new THREE.Scene();
@@ -111,7 +113,8 @@ export class Game {
         this.pauseMenu.setPreviewOption(previewCornerLabel(this.settings.cameraPreview));
       },
     });
-    if (this.storageNotice) this.menu.setNote(this.storageNotice);
+    this.menu.setNote(this.storageNotices.join(' '));
+    this.refreshMenuBest();
     this.results = createResultsScreen({ restart: () => this.restart(), menu: () => this.toMenu() });
     this.router.register(this.menu);
     this.router.register(this.pauseMenu);
@@ -241,11 +244,19 @@ export class Game {
   }
 
   private onStorageNotice(n: StorageNotice): void {
-    this.storageNotice =
+    const text =
       n.kind === 'corrupt'
-        ? 'Saved settings could not be read and were reset to defaults.'
+        ? n.key === STORAGE_KEYS.bestTimes
+          ? 'Saved best times could not be read and were reset.'
+          : 'Saved settings could not be read and were reset to defaults.'
         : 'Settings and best times cannot be saved in this browser; they last until you close the page.';
-    announce(this.storageNotice);
+    this.storageNotices.push(text);
+    announce(text);
+  }
+
+  private refreshMenuBest(): void {
+    const best = this.bestTimes.get(this.course.id);
+    this.menu.setDetail('trial', best ? `Best ${formatRaceTime(best.timeMs)}` : null);
   }
 
   /** Mini camera preview: shown only during camera flight with a live stream; detached otherwise (FR-026). */
@@ -426,7 +437,16 @@ export class Game {
     this.control.useKeyboard();
     this.keyboard.stop();
     this.syncPip();
-    this.results.setResults({ title: 'Race complete', timeMs: race.state.elapsedMs, notes: [`All ${race.rings.length} rings passed in order.`] });
+    const notes = [`All ${race.rings.length} rings passed in order.`];
+    if (race instanceof TimeTrial) {
+      const isBest = this.bestTimes.record(this.course.id, race.state, new Date());
+      const best = this.bestTimes.get(this.course.id);
+      if (!race.state.valid) notes.push('Not saved as a best time: the debug panel was on during this run.');
+      if (isBest) notes.push('New personal best!');
+      else if (best) notes.push(`Personal best ${formatRaceTime(best.timeMs)}`);
+      this.refreshMenuBest();
+    }
+    this.results.setResults({ title: race instanceof TimeTrial ? 'Time trial complete' : 'Race complete', timeMs: race.state.elapsedMs, notes });
     this.router.show('results');
   }
 
