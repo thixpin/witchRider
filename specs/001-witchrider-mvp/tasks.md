@@ -73,7 +73,7 @@ description: "Task list for WitchRider MVP"
 ### Tests for User Story 1
 
 - [X] T026 [P] [US1] Write `tests/unit/keyboard-provider.test.ts`: key mapping from contracts/input-provider.md, steer ramps over 150 ms, confidence 1, status `tracking`
-- [ ] T027 [P] [US1] Write `tests/unit/flight-step.test.ts`: same state after 1 s simulated at 30 and 144 render FPS; pitch ≤ ±35°, bank ≤ 45° with auto-level; boost and brake change speed within limits
+- [X] T027 [P] [US1] Write `tests/unit/flight-step.test.ts`: same state after 1 s simulated at 30 and 144 render FPS; pitch ≤ ±35°, bank ≤ 45° with auto-level; boost and brake change speed within limits
 - [ ] T028 [P] [US1] Write `tests/unit/flight-bounds.test.ts`: position stays within 4000 m square and 5–600 m altitude; warning flag within 100 m of an edge; soft turn-back force applied (FR-001)
 - [ ] T029 [P] [US1] Write `tests/unit/collision.test.ts`: swept sphere at max boost speed cannot pass a 1 m thick box; hit multiplies speed by 0.4 and pushes out along normal; 3 hits within 3 s or below terrain triggers respawn at last passed ring (or spawn) facing next ring with 2 s invulnerability (FR-013, FR-014)
 - [ ] T030 [P] [US1] Write `tests/e2e/keyboard-flight.spec.ts`: menu → Play → steer/pitch change heading/altitude → Esc pauses → Resume continues from same state (FR-001, constitution II)
