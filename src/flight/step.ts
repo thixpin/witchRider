@@ -1,5 +1,5 @@
 import { FLIGHT } from '../config/tuning';
-import type { ControlState } from '../input/control-state';
+import { NO_ACCELERATION, type ControlState } from '../input/control-state';
 import { forward, type FlightState } from './flight-state';
 
 export interface StepOptions {
@@ -24,20 +24,22 @@ export function step(s: FlightState, c: ControlState, dt: number, opts: StepOpti
   const bank = clamp(approach(s.bank, c.steer * FLIGHT.bankLimit, FLIGHT.bankRate * dt), FLIGHT.bankLimit);
   const yaw = s.yaw - c.steer * FLIGHT.maxTurnRate * turnFactor(s.speed) * dt;
 
+  // Degraded tracking (stale/lost/resumable/error) may only keep or lose speed, whatever the caller passes (FR-003).
+  const noAcceleration = opts.noAcceleration === true || NO_ACCELERATION.has(c.status);
   const target = c.brake
     ? FLIGHT.minSpeed
-    : c.boost
+    : c.boost && !noAcceleration
       ? FLIGHT.boostSpeed
       : Math.max(FLIGHT.minSpeed, opts.cruiseSpeed * c.throttle);
   let speed = s.speed;
   if (speed < target) {
-    if (!opts.noAcceleration) speed = Math.min(target, speed + FLIGHT.acceleration * dt);
+    if (!noAcceleration) speed = Math.min(target, speed + FLIGHT.acceleration * dt);
   } else if (speed > target) {
     const decel = c.brake ? FLIGHT.brakeDeceleration : FLIGHT.acceleration;
     speed = Math.max(target, speed - decel * dt);
   }
   speed = Math.max(0, Math.min(FLIGHT.boostSpeed, speed));
-  if (opts.noAcceleration) speed = Math.min(speed, s.speed);
+  if (noAcceleration) speed = Math.min(speed, s.speed);
 
   const f = forward(yaw, pitch);
   const velocity = { x: f.x * speed, y: f.y * speed, z: f.z * speed };

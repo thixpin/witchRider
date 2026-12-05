@@ -156,7 +156,7 @@ description: "Task list for WitchRider MVP"
 
 - [X] T073 [US3] Implement the tracking-status state machine, including device-lost transitions to `error`, in `src/tracking/tracking-status.ts`
 - [X] T074 [US3] Implement loss effects (steer/pitch ramp, throttle ramp, resume ramp) in `src/tracking/loss-effects.ts` and apply them in `src/input/webcam-provider.ts`
-- [ ] T075 [US3] Enforce "speed never increases while status ∈ {stale, lost, resumable}" in `src/flight/step.ts`
+- [X] T075 [US3] Enforce "speed never increases while status ∈ {stale, lost, resumable}" in `src/flight/step.ts`
 - [ ] T076 [P] [US3] Implement tracking-loss pause screen (re-framing help, Resume enabled only when `resumable`) in `src/ui/tracking-pause.ts`
 - [ ] T077 [US3] Add tracking confidence, status and stale warning to `src/ui/hud.ts` with `aria-live` announcements. In `src/app/game.ts`, wire the loss state and pause/resume handling, then route `WebcamProvider` samples into the flight simulation so camera control drives flight (depends on T073–T076; FR-003, FR-009, FR-016, SC-002)
 
