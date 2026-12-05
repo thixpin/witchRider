@@ -1,11 +1,13 @@
 import { AxisFilter } from '../tracking/filters';
 import { InferenceLoop, type FrameSource } from '../tracking/inference-loop';
+import { LossEffects } from '../tracking/loss-effects';
 import type { PoseDetector, PoseDetectorLoader } from '../tracking/pose-landmarker';
 import { mapPose, poseMetrics } from '../tracking/pose-mapping';
 import { isReliable } from '../tracking/reliability';
+import { TrackingStatusMachine, freshSample } from '../tracking/tracking-status';
 import type { CalibrationProfile, PoseLandmarks, PoseMetrics } from '../tracking/types';
 import { CameraSession } from './camera-session';
-import { clampControl, neutralControl, type ControlState, type TrackingStatus } from './control-state';
+import { clampControl, type ControlState, type TrackingStatus } from './control-state';
 import { InputFailure, toInputErrorValue, type InputError, type InputProvider } from './input-provider';
 
 export interface WebcamTuning {
@@ -48,8 +50,10 @@ const emptySnapshot = (): TrackingSnapshot => ({
 export class WebcamProvider implements InputProvider {
   readonly kind = 'camera' as const;
   readonly camera = new CameraSession();
-  private status: TrackingStatus = 'inactive';
-  private readonly listeners = new Set<(s: TrackingStatus) => void>();
+  private readonly machine = new TrackingStatusMachine();
+  private readonly effects = new LossEffects();
+  private lastSampleAt: number | null = null;
+  private lastFrameTime = 0;
   private detector: PoseDetector | null = null;
   private loop: InferenceLoop | null = null;
   private generation = 0;
@@ -72,7 +76,7 @@ export class WebcamProvider implements InputProvider {
   }
 
   get currentStatus(): TrackingStatus {
-    return this.status;
+    return this.machine.status;
   }
 
   get calibration(): CalibrationProfile | null {
@@ -87,10 +91,12 @@ export class WebcamProvider implements InputProvider {
 
   /** Starts camera and model. Rejects with an InputFailure; the camera is released on failure. */
   async start(): Promise<void> {
-    if (this.status !== 'inactive' && this.status !== 'error') return;
+    if (this.machine.status !== 'inactive' && this.machine.status !== 'error') return;
     const gen = ++this.generation;
     this.error = null;
-    this.setStatus('calibrating');
+    this.effects.reset();
+    this.lastSampleAt = null;
+    this.machine.start();
     try {
       const video = await this.camera.start(this.tuning.cameraDeviceId);
       if (gen !== this.generation) {
@@ -119,7 +125,7 @@ export class WebcamProvider implements InputProvider {
       this.loop = new InferenceLoop(detector, frames, (r) => this.onResult(r.pose, r.timestamp, r.inferenceMs));
       this.loop.start();
       // A profile kept from earlier in this session is reused after a hide (contract guarantee 6).
-      if (this.profile) this.setStatus('tracking');
+      if (this.profile) this.machine.confirm(performance.now());
     } catch (e) {
       if (gen !== this.generation) return;
       this.fail(toInputErrorValue(e));
@@ -131,7 +137,7 @@ export class WebcamProvider implements InputProvider {
   stop(): void {
     this.generation++;
     this.release();
-    this.setStatus('inactive');
+    this.machine.stop();
   }
 
   /** Sets the profile used for mapping (direction check runs before it is confirmed). */
@@ -143,7 +149,12 @@ export class WebcamProvider implements InputProvider {
 
   /** Calibration confirmed: calibrating → tracking. */
   confirm(): void {
-    if (this.profile && this.status === 'calibrating') this.setStatus('tracking');
+    if (this.profile) this.machine.confirm(performance.now());
+  }
+
+  /** Deliberate resume after tracking loss (Resume button or Enter): resumable → tracking. */
+  resume(): void {
+    this.machine.resume(performance.now());
   }
 
   /** Forgets the session's calibration (e.g. recalibrate). */
@@ -157,23 +168,25 @@ export class WebcamProvider implements InputProvider {
 
   sample(now: number): ControlState {
     const keys = this.controls.sample(now);
-    if (this.status !== 'tracking') return { ...neutralControl('camera', now, this.status), boost: false, brake: keys.brake };
+    this.machine.update(now, null);
+    const status = this.machine.status;
+    // Clamp dt so a long pause cannot jump the throttle ramp.
+    const dt = this.lastSampleAt === null ? 0 : Math.min(50, Math.max(0, now - this.lastSampleAt));
+    this.lastSampleAt = now;
+    const out = this.effects.update(status, this.snap.filtered, dt);
     return clampControl({
-      steer: this.snap.filtered.steer,
-      pitch: this.snap.filtered.pitch,
-      throttle: 1,
-      boost: keys.boost,
+      ...out,
+      boost: status === 'tracking' && keys.boost,
       brake: keys.brake,
       confidence: this.snap.confidence,
-      status: this.status,
-      timestamp: now,
+      status,
+      timestamp: this.lastFrameTime || now,
       source: 'camera',
     });
   }
 
   onStatusChange(cb: (s: TrackingStatus) => void): () => void {
-    this.listeners.add(cb);
-    return () => this.listeners.delete(cb);
+    return this.machine.onChange(cb);
   }
 
   private onResult(pose: PoseLandmarks | null, frameTime: number, inferenceMs: number): void {
@@ -186,7 +199,10 @@ export class WebcamProvider implements InputProvider {
       ? (pose.leftShoulder.visibility + pose.rightShoulder.visibility + pose.leftHip.visibility + pose.rightHip.visibility) / 4
       : 0;
     let { raw, filtered } = this.snap;
-    if (reliable && metrics && this.profile) {
+    const fresh = freshSample({ reliable, timestamp: frameTime }, now);
+    this.machine.update(now, fresh);
+    if (fresh) this.lastFrameTime = frameTime;
+    if (fresh?.reliable && metrics && this.profile) {
       raw = mapPose(metrics, this.profile);
       const t = frameTime / 1000;
       filtered = { steer: this.steer.update(raw.steer, t).filtered, pitch: this.pitch.update(raw.pitch, t).filtered };
@@ -209,7 +225,7 @@ export class WebcamProvider implements InputProvider {
     this.generation++;
     this.release();
     this.error = error;
-    this.setStatus('error');
+    this.machine.deviceLost();
   }
 
   private release(): void {
@@ -221,13 +237,8 @@ export class WebcamProvider implements InputProvider {
     this.snap = emptySnapshot();
     this.resultTimes = [];
     this.lastVideoTime = -1;
+    this.lastFrameTime = 0;
     this.steer.reset();
     this.pitch.reset();
-  }
-
-  private setStatus(s: TrackingStatus): void {
-    if (s === this.status) return;
-    this.status = s;
-    for (const l of this.listeners) l(s);
   }
 }
