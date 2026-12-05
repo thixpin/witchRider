@@ -125,7 +125,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T057 [US2] Implement inference loop on its own timer, 30 Hz adapting down to 15 Hz, skipping frames while a call is in flight, with optional worker in `src/tracking/inference.worker.ts` and main-thread fallback, in `src/tracking/inference-loop.ts` (research R-02; depends on T056)
 - [X] T058 [P] [US2] Implement reliability check in `src/tracking/reliability.ts`
 - [X] T059 [P] [US2] Implement pose-to-control mapping in `src/tracking/pose-mapping.ts`
-- [ ] T060 [P] [US2] Implement outlier, One Euro, dead-zone/hysteresis and clamp filters in `src/tracking/filters.ts` (FR-010)
+- [X] T060 [P] [US2] Implement outlier, One Euro, dead-zone/hysteresis and clamp filters in `src/tracking/filters.ts` (FR-010)
 - [ ] T061 [P] [US2] Implement optional two-color marker detector in `src/tracking/marker-detector.ts` (FR-012)
 - [ ] T062 [P] [US2] Implement calibration profile capture and validation (memory only, never stored) in `src/tracking/calibration.ts`
 - [ ] T063 [US2] Implement `WebcamProvider` composing T055–T062; non-blocking `sample()`; throttle from the cruise speed preset; boost/brake from keyboard; `stop()` closes landmarker and clears buffers, in `src/input/webcam-provider.ts` (FR-009, FR-018)
