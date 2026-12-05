@@ -356,6 +356,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T164 Ring Hunt in the game: menu item, HUD score / time / "Narrow gap" / "Gems n/N", narrow ring colour, gem meshes with sparkle and chime, results; `tests/integration/hunt-run.test.ts` (autopilot passes ≥ 5 rings in 3 min) and `tests/e2e/ring-hunt.spec.ts` (FR-036, FR-038, SC-012)
 - [ ] T165 [P] Write `tests/e2e/map-cache.spec.ts`: second load with an unchanged map requests the manifest and no chunk; all requests same-origin (FR-034, SC-011, SC-005)
 - [ ] T166 Show `© OpenStreetMap contributors` in the main menu and Controls screen, record the ODbL source, query and snapshot date in `docs/licenses.md`, and check both in e2e (FR-031)
+- [X] T168 [US1] Arrow keys fly too: ←/→ steer and ↑/↓ climb/dive alongside A/D and W/S in `src/input/keyboard-provider.ts`, shown on the Controls screen, with unit and e2e coverage (FR-001; requested 2026-12-05)
 - [ ] T167 Record FR-031 – FR-040, SC-011, SC-012 in `docs/traceability.md` and `docs/implementation-status.md`, the bake command in `quickstart.md`, and run lint, typecheck, unit, e2e, build and Pages limits
 
 

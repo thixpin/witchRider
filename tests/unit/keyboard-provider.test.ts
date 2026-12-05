@@ -38,6 +38,34 @@ describe('KeyboardProvider', () => {
     expect(k.sample(600).pitch).toBe(-1);
   });
 
+  it('flies with the arrow keys too: left/right steer, up/down pitch (FR-001)', async () => {
+    const k = await started();
+    k.handleKey('ArrowRight', true);
+    k.handleKey('ArrowUp', true);
+    let s = k.sample(200);
+    expect(s.steer).toBe(1);
+    expect(s.pitch).toBe(1);
+    k.handleKey('ArrowRight', false);
+    k.handleKey('ArrowUp', false);
+    k.handleKey('ArrowLeft', true);
+    k.handleKey('ArrowDown', true);
+    s = k.sample(600);
+    expect(s.steer).toBe(-1);
+    expect(s.pitch).toBe(-1);
+    expect(k.isHandled('ArrowLeft')).toBe(true);
+  });
+
+  it('does not double the input when a letter and its arrow are held together', async () => {
+    const k = await started();
+    k.handleKey('KeyW', true);
+    k.handleKey('ArrowUp', true);
+    k.handleKey('KeyD', true);
+    k.handleKey('ArrowRight', true);
+    const s = k.sample(400);
+    expect(s.pitch).toBe(1);
+    expect(s.steer).toBe(1);
+  });
+
   it('maps Shift to boost and Space to brake', async () => {
     const k = await started();
     k.handleKey('ShiftLeft', true);

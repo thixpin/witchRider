@@ -2,8 +2,8 @@ import type { Screen } from '../app/screens';
 import { el } from './a11y';
 
 const KEYS: [string, string][] = [
-  ['A / D', 'Steer left / right'],
-  ['W / S', 'Climb / dive'],
+  ['A / D or ← / →', 'Steer left / right'],
+  ['W / S or ↑ / ↓', 'Climb / dive'],
   ['Shift', 'Boost'],
   ['Space', 'Brake'],
   ['Esc', 'Pause and resume'],
