@@ -32,6 +32,10 @@ export interface GameSnapshot {
     courseId: string;
     target: { center: { x: number; y: number; z: number }; normal: { x: number; y: number; z: number } } | null;
   } | null;
+  /** What the current settings do right now (FR-007, FR-015, FR-017). */
+  view: { quality: string; fov: number; chaseDistance: number; reducedMotion: boolean; speedLines: number };
+  audio: { started: boolean; master: number; effects: number; muted: boolean };
+  controlMode: string;
   /** Race or Time Trial run; null in other modes. */
   race: { phase: string; nextRing: number; missedRing: boolean; elapsedMs: number; valid: boolean; countdownMs: number } | null;
 }
@@ -89,4 +93,12 @@ export async function startAutopilot(page: Page): Promise<void> {
     };
     requestAnimationFrame(tick);
   }, autopilotKeys.toString());
+}
+
+/** The `data` of the stored settings, or null when nothing is stored. */
+export async function storedSettings(page: Page): Promise<Record<string, unknown> | null> {
+  return page.evaluate(() => {
+    const raw = localStorage.getItem('witchrider:settings');
+    return raw ? (JSON.parse(raw) as { data: Record<string, unknown> }).data : null;
+  });
 }
