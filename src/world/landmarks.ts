@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { stupaLatheSections, stupaLayout, stupaProfile, type ProfilePoint } from './stupa';
 import { landmarkParts, type LandmarkPart, type MapLandmark } from './yangon-map';
 
 const GOLD = 0xd9a520;
@@ -33,11 +35,39 @@ function partMesh(p: LandmarkPart): THREE.Mesh {
   return mesh;
 }
 
+function lathe(points: ProfilePoint[], segments: number, phiStart = 0): THREE.LatheGeometry {
+  return new THREE.LatheGeometry(points.map((p) => new THREE.Vector2(p.r, p.y)), segments, phiStart);
+}
+
+/**
+ * Platform, gilded stupa and merged shrines: three meshes (FR-043). The lathes stay inside stupaParts' cylinders;
+ * square and octagonal tiers use 4 and 8 segments (corners on the collider radius, edges aligned to the footprint).
+ */
+function stupaMeshes(l: MapLandmark, groundY: number): THREE.Mesh[] {
+  const s = stupaLayout(l, groundY);
+  // Non-indexed so the square and octagonal tiers can take flat normals (a lathe's own normals are smooth).
+  const sections = stupaLatheSections(s.height, s.baseRadius).map((sec) => {
+    const flat = lathe(sec.points, sec.sides, Math.PI / sec.sides).toNonIndexed();
+    if (sec.sides < 32) flat.computeVertexNormals();
+    return flat;
+  });
+  const stupa = new THREE.Mesh(mergeGeometries(sections), material(GOLD));
+  stupa.position.set(l.x, s.baseY, l.z);
+  stupa.rotation.y = -l.angle;
+  for (const g of sections) g.dispose();
+  const shrineProfile = stupaProfile(s.shrines[0]!.height, s.shrines[0]!.radius);
+  const shrineGeos = s.shrines.map((sh) => lathe(shrineProfile, 12).translate(sh.x, s.baseY, sh.z));
+  const shrines = new THREE.Mesh(mergeGeometries(shrineGeos), material(GOLD));
+  for (const g of shrineGeos) g.dispose();
+  return [partMesh(s.platform), stupa, shrines];
+}
+
 /** Draws exactly the parts that collide (FR-040), so the colliders enclose what is drawn. */
 export function buildLandmark(l: MapLandmark, groundY: number): THREE.Group {
   const group = new THREE.Group();
   group.name = l.name;
   group.userData.landmark = l.id;
-  for (const p of landmarkParts(l, groundY)) group.add(partMesh(p));
+  const meshes = l.kind === 'stupa' ? stupaMeshes(l, groundY) : landmarkParts(l, groundY).map(partMesh);
+  for (const m of meshes) group.add(m);
   return group;
 }

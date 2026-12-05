@@ -362,7 +362,7 @@ description: "Task list for WitchRider MVP"
 - [X] T171 Faster flight: Slow 35 / Normal 50 / Fast 65, boost 90 in `src/config/tuning.ts`, wind tied to speed; update tests that assume old speeds (FR-028)
 - [ ] T172 Bake: extend the query (parks, trees, shop/amenity nodes), archetypes and heights, street names, township outlines, trees/lamps/signboards with clearances, People's Park spawn facing Shwedagon and course from it; rebake; tests in `tests/unit/yangon-map.test.ts` and `tests/unit/map-spots.test.ts` (FR-041, FR-042, FR-044, FR-046)
 - [ ] T173 `buildingTiers` (pure) used by `chunkColliders` and `buildChunk`; trees and props rendered instanced; tests in `tests/unit/city-chunks.test.ts` (FR-042, FR-044)
-- [ ] T174 [P] Shwedagon stupa geometry and enclosing colliders (`src/world/stupa.ts`, `src/world/landmarks.ts`), tests in `tests/unit/stupa.test.ts` (FR-043)
+- [X] T174 [P] Shwedagon stupa geometry and enclosing colliders (`src/world/stupa.ts`, `src/world/landmarks.ts`), tests in `tests/unit/stupa.test.ts` (FR-043)
 - [ ] T175 [P] Traffic and pedestrians (`src/world/traffic.ts`), instanced, ≤ 4 draw calls, tests in `tests/unit/traffic.test.ts` (FR-045)
 - [ ] T176 HUD township and nearest street; streaming prefetch along the start heading; e2e checks in `tests/e2e/ring-hunt.spec.ts` (FR-041, FR-046)
 - [ ] T177 Measure FPS, draw calls, heap and map size (SC-013) and record them in `docs/implementation-status.md`
