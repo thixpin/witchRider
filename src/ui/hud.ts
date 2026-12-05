@@ -28,6 +28,7 @@ export class Hud {
   private readonly center = el('div', { className: 'hud-block hud-center', role: 'alert' });
   private readonly bottom = el('div', { className: 'hud-block hud-bottom' });
   private readonly cache = new Map<HTMLElement, string>();
+  private statusLines = -1;
 
   constructor() {
     const flight = el(
@@ -56,6 +57,11 @@ export class Hud {
   setStatus(lines: string[]): void {
     this.set(this.status, lines.join('\n'));
     this.status.hidden = lines.length === 0;
+    // The camera preview in a top corner sits below this block, which grows with mode and location lines.
+    if (lines.length !== this.statusLines) {
+      this.statusLines = lines.length;
+      document.documentElement.style.setProperty('--hud-tr-lines', String(lines.length));
+    }
   }
 
   /** Centre warning (edge of the world, missed ring, tracking lost). Empty hides it. */

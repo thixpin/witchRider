@@ -3,13 +3,21 @@ import { openGame, state } from '../support/game';
 
 interface Box { name: string; x: number; y: number; w: number; h: number }
 
-for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
-  test(`HUD is readable at ${size.width}×${size.height}: text ≥ 16 px, contrast ≥ 4.5:1, no overlap (FR-016)`, async ({ page }) => {
+// Ring Hunt has the tallest top-right block (cruise, score, time left, gems, street, township).
+for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) for (const mode of ['Race', 'Ring Hunt'] as const) {
+  test(`HUD is readable in ${mode} at ${size.width}×${size.height}: text ≥ 16 px, contrast ≥ 4.5:1, no overlap (FR-016)`, async ({ page }) => {
     await page.setViewportSize(size);
     await openGame(page, 'rings=2');
-    await page.getByRole('button', { name: 'Race' }).click();
-    await expect.poll(async () => (await state(page)).race?.phase, { timeout: 30_000 }).toBe('running');
-    await expect(page.getByLabel('Flight display')).toContainText('Next ring');
+    await page.getByRole('button', { name: mode }).click();
+    const hud = page.getByLabel('Flight display');
+    if (mode === 'Race') {
+      await expect.poll(async () => (await state(page)).race?.phase, { timeout: 30_000 }).toBe('running');
+      await expect(hud).toContainText('Next ring');
+    } else {
+      await expect(hud).toContainText('Time left', { timeout: 30_000 });
+      await expect(hud).toContainText('Ring +', { timeout: 30_000 });
+    }
+    await expect(hud).toContainText('Township');
 
     const report = await page.evaluate(() => {
       const lum = (c: number[]): number => {
