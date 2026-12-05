@@ -16,13 +16,14 @@ import { WebcamProvider } from '../input/webcam-provider';
 import { BestTimes } from '../persistence/best-times';
 import type { Settings } from '../persistence/settings-schema';
 import { SettingsStore } from '../persistence/settings-store';
-import { STORAGE_KEYS, VersionedStorage, browserStorage, type StorageNotice } from '../persistence/storage';
+import { VersionedStorage, browserStorage } from '../persistence/storage';
 import { createCalibrationWizard, type CalibrationWizard } from '../ui/calibration-wizard';
 import { createCameraErrorScreen, type CameraErrorScreen } from '../ui/camera-error';
 import { CameraPip, nextPreviewCorner, previewCornerLabel, shouldShowPip } from '../ui/camera-pip';
 import { createConsentScreen } from '../ui/consent-screen';
 import { createControlsScreen } from '../ui/controls-screen';
 import { Countdown } from '../ui/countdown';
+import { Notices } from '../ui/notices';
 import { SpeedLines } from '../ui/speed-lines';
 import { fovFor, speedLineIntensity } from '../flight/effects';
 import { createDebugPanel } from '../ui/debug-panel';
@@ -54,8 +55,8 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** Owns the loop and wires input → simulation → rendering → UI. */
 export class Game {
-  private readonly storageNotices: string[] = [];
-  private readonly storage = new VersionedStorage(browserStorage, (n) => this.onStorageNotice(n));
+  private readonly notices = new Notices();
+  private readonly storage = new VersionedStorage(browserStorage, (n) => this.notices.add(n));
   private readonly store = new SettingsStore(this.storage);
   /** Read-only view; every change goes through `store.update` so it is validated and saved. */
   private readonly settings: Readonly<Settings> = this.store.settings;
@@ -132,7 +133,7 @@ export class Game {
         this.pauseMenu.setPreviewOption(previewCornerLabel(this.settings.cameraPreview));
       },
     });
-    this.menu.setNote(this.storageNotices.join(' '));
+    this.notices.bind((text) => this.menu.setNote(text));
     this.refreshMenuBest();
     this.results = createResultsScreen({ restart: () => this.restart(), menu: () => this.toMenu() });
     this.router.register(this.menu);
@@ -323,17 +324,6 @@ export class Game {
     const g = this.free.guidance(s.position, s.yaw);
     if (!g) return 'Route complete – fly anywhere';
     return `Next ring ${g.number}/${g.total} ${bearingArrow(g.bearing)} ${Math.round(g.distance)} m`;
-  }
-
-  private onStorageNotice(n: StorageNotice): void {
-    const text =
-      n.kind === 'corrupt'
-        ? n.key === STORAGE_KEYS.bestTimes
-          ? 'Saved best times could not be read and were reset.'
-          : 'Saved settings could not be read and were reset to defaults.'
-        : 'Settings and best times cannot be saved in this browser; they last until you close the page.';
-    this.storageNotices.push(text);
-    announce(text);
   }
 
   private refreshMenuBest(): void {

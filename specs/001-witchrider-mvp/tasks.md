@@ -261,7 +261,7 @@ description: "Task list for WitchRider MVP"
 - [X] T113 [P] [US7] Implement speed lines and camera shake honoring reduced motion in `src/flight/effects.ts` (FR-015)
 - [X] T114 [P] [US7] Implement audio engine (created on first user gesture, master/effects gain, mute) in `src/audio/audio-engine.ts`
 - [X] T115 [P] [US7] Implement procedural wind following speed in `src/audio/wind.ts` and synthesized ring chime and collision sound in `src/audio/sfx.ts` (FR-017)
-- [ ] T116 [US7] Show storage notices (corrupt or unavailable) via the announcer in `src/ui/notices.ts`
+- [X] T116 [US7] Show storage notices (corrupt or unavailable) via the announcer in `src/ui/notices.ts`
 - [ ] T117 [US7] Review HUD readability from 1280×720 to 1920×1080 (text ≥ 16 px, contrast ≥ 4.5:1, no overlap) in `src/ui/hud.ts` and `src/styles.css` (FR-016)
 
 **Checkpoint**: All P2 gameplay stories complete; T106–T109 pass
