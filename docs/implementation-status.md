@@ -11,6 +11,8 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 | 3 US1 Keyboard flight | T026–T043 | done |
 | 4 US2 Camera setup | T044–T068 | done |
 | 5 US3 Tracking loss | T069–T077 | done; camera control drives flight after calibration |
+| Added: FR-026 camera mini preview | T141–T142 | done |
+| 6 US4 Exploration | T078–T089 | in progress: T078 test written (fails until `src/world/world.ts` exists) |
 
 ## Check results
 
@@ -28,6 +30,10 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 | 2026-12-05 | Phase 5: `npm run lint`, `npm run typecheck`, `npm run build` | pass; no test hooks in `dist/` |
 | 2026-12-05 | Phase 5: `npm test` | 17 files, 108 tests pass (incl. tracking-status, stale-samples, loss-no-acceleration) |
 | 2026-12-05 | Phase 5: `npm run test:e2e` | 12 tests pass; camera-flight and camera-calibration repeated 5× each, all pass |
+| 2026-12-05 | FR-026: `npm test` | 18 files, 114 tests pass; only `world-seed.test.ts` (T078, written test-first for Phase 6) fails to import |
+| 2026-12-05 | FR-026: `npm run test:e2e` | 15 tests pass, incl. camera-pip ×3 |
+| 2026-12-05 | FR-026: `npm run lint`, `npm run typecheck` | pass except `tests/unit/world-seed.test.ts` (missing Phase 6 module) |
+| 2026-12-05 | FR-026: `npm run build` | pass; `dist/` has no `window.__witchrider` hook or pose stub (only the `__witchrider_probe__` storage probe key) |
 
 ## Hardware and performance
 
@@ -36,6 +42,7 @@ Physical camera checks: unverified. Performance: unmeasured. See `docs/manual-ca
 ## Known limitations
 
 - US1 uses a placeholder flat scene until US4 adds the seeded world.
+- Settings now load from storage on start, but only the camera preview corner is saved so far; full settings persistence (debounced writes, Settings screen) is T110–T111.
 - Main bundle is ~579 kB (Three.js); Vite warns about chunk size. Not yet optimised.
 - Real MediaPipe model loading is covered by `tests/e2e/camera-model.spec.ts` (fake camera, headless Chromium): model and WASM load with HTTP 200 from this origin, `.wasm` is `application/wasm`, inference runs, no console errors. Pose accuracy with a real camera and person: unverified.
 - Inference runs on the main thread; the optional worker (R-02) is deferred, its benefit unmeasured.
