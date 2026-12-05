@@ -34,6 +34,7 @@ description: "Task list for WitchRider MVP"
 - [ ] T007 [P] Create `index.html`, `src/main.ts` and `src/styles.css` that mount an app root, a canvas and a DOM overlay
 - [ ] T008 [P] Extend `.gitignore` with `node_modules/`, `dist/`, `test-results/`, `playwright-report/`
 - [ ] T009 [P] Create `docs/implementation-status.md` and `docs/traceability.md` (FR/SC → tasks → tests table seeded from this file) (FR-022)
+- [ ] T010 [P] Create `.github/workflows/ci.yml` with the `verify` job from research.md R-13 (on `pull_request` and push to `main`; `permissions: contents: read`; Node from `engines`; npm and Playwright browser caches; `npm ci`, lint, typecheck, test, `playwright install --with-deps chromium`, `test:e2e`, build, upload `dist` artifact; actions pinned to commit SHAs). Steps for scripts that do not exist yet are added as their tasks land (FR-023)
 
 ---
 
@@ -43,21 +44,21 @@ description: "Task list for WitchRider MVP"
 
 **⚠️ CRITICAL**: No user story work starts until this phase is complete
 
-- [ ] T010 [P] Define tuning constants from research.md in `src/config/tuning.ts`: sim 60 Hz, max 5 catch-up steps, pitch limit ±35°, bank limit 45°, stale 300 ms, lost 1.5 s, resumable after 500 ms reliable, world 4000 m × 4000 m, altitude 5–600 m, edge warning 100 m
-- [ ] T011 [P] Define quality presets in `src/config/quality.ts`: Low/Medium/High DPR caps 1.0/1.5/2.0, shadows, draw distance, vegetation density, fog
-- [ ] T012 [P] Define `ControlState`, `TrackingStatus` and clamp/neutral helpers in `src/input/control-state.ts` per data-model.md: "steer [-1, 1]; negative = player's left", "pitch [-1, 1]; positive = climb", "throttle [0, 1]", "confidence [0, 1]; keyboard = 1", status ∈ `inactive | calibrating | tracking | stale | lost | resumable | error` (FR-009)
-- [ ] T013 [P] Define `InputProvider` and `InputError` union exactly as in contracts/input-provider.md in `src/input/input-provider.ts` (FR-009)
-- [ ] T014 [P] Implement `MockProvider` replaying scripted `{t, steer, pitch, confidence, reliable}` entries in `src/input/mock-provider.ts`
-- [ ] T015 [P] Implement seeded `mulberry32` PRNG in `src/world/prng.ts` with test `tests/unit/prng.test.ts`
-- [ ] T016 Write `tests/unit/game-loop.test.ts`: fixed 60 Hz steps, at most 5 catch-up steps per frame, interpolation alpha in [0, 1], large frame gaps do not explode
-- [ ] T017 Implement fixed-step accumulator loop with render interpolation in `src/app/game-loop.ts` (FR-013; depends on T016)
-- [ ] T018 [P] Implement WebGL2 renderer setup, resize, DPR cap from quality preset, and `dispose()` of geometries/materials/textures in `src/app/renderer.ts`
-- [ ] T019 [P] Implement screen router with focus management and a shared `aria-live` announcer in `src/app/screens.ts` and `src/ui/a11y.ts`
-- [ ] T020 [P] Define `Settings` type, defaults and per-field range validation (invalid fields reset individually) in `src/persistence/settings-schema.ts` per data-model.md
-- [ ] T021 Write `tests/unit/storage.test.ts` per contracts/storage.md: unavailable storage → memory store + one-time notice; corrupt JSON or unknown version → defaults + notice; partially invalid → only those fields reset; write failures caught; only keys `witchrider:settings` and `witchrider:best-times` used
-- [ ] T022 Implement versioned storage adapter with in-memory fallback and `migrate(fromVersion)` hook in `src/persistence/storage.ts` (depends on T021)
-- [ ] T023 [P] Implement page visibility handling (`visibilitychange` hidden and `pagehide` emit `pause` and `release-camera` events) in `src/app/visibility.ts` (FR-019)
-- [ ] T024 [P] Implement read-only test state hook (`window.__witchrider`) enabled only when built with `--mode e2e` and `?test=1`, never in production builds, in `src/app/test-hook.ts`
+- [ ] T011 [P] Define tuning constants from research.md in `src/config/tuning.ts`: sim 60 Hz, max 5 catch-up steps, pitch limit ±35°, bank limit 45°, stale 300 ms, lost 1.5 s, resumable after 500 ms reliable, world 4000 m × 4000 m, altitude 5–600 m, edge warning 100 m
+- [ ] T012 [P] Define quality presets in `src/config/quality.ts`: Low/Medium/High DPR caps 1.0/1.5/2.0, shadows, draw distance, vegetation density, fog
+- [ ] T013 [P] Define `ControlState`, `TrackingStatus` and clamp/neutral helpers in `src/input/control-state.ts` per data-model.md: "steer [-1, 1]; negative = player's left", "pitch [-1, 1]; positive = climb", "throttle [0, 1]", "confidence [0, 1]; keyboard = 1", status ∈ `inactive | calibrating | tracking | stale | lost | resumable | error` (FR-009)
+- [ ] T014 [P] Define `InputProvider` and `InputError` union exactly as in contracts/input-provider.md in `src/input/input-provider.ts` (FR-009)
+- [ ] T015 [P] Implement `MockProvider` replaying scripted `{t, steer, pitch, confidence, reliable}` entries in `src/input/mock-provider.ts`
+- [ ] T016 [P] Implement seeded `mulberry32` PRNG in `src/world/prng.ts` with test `tests/unit/prng.test.ts`
+- [ ] T017 Write `tests/unit/game-loop.test.ts`: fixed 60 Hz steps, at most 5 catch-up steps per frame, interpolation alpha in [0, 1], large frame gaps do not explode
+- [ ] T018 Implement fixed-step accumulator loop with render interpolation in `src/app/game-loop.ts` (FR-013; depends on T017)
+- [ ] T019 [P] Implement WebGL2 renderer setup, resize, DPR cap from quality preset, and `dispose()` of geometries/materials/textures in `src/app/renderer.ts`
+- [ ] T020 [P] Implement screen router with focus management and a shared `aria-live` announcer in `src/app/screens.ts` and `src/ui/a11y.ts`
+- [ ] T021 [P] Define `Settings` type, defaults and per-field range validation (invalid fields reset individually) in `src/persistence/settings-schema.ts` per data-model.md
+- [ ] T022 Write `tests/unit/storage.test.ts` per contracts/storage.md: unavailable storage → memory store + one-time notice; corrupt JSON or unknown version → defaults + notice; partially invalid → only those fields reset; write failures caught; only keys `witchrider:settings` and `witchrider:best-times` used
+- [ ] T023 Implement versioned storage adapter with in-memory fallback and `migrate(fromVersion)` hook in `src/persistence/storage.ts` (depends on T022)
+- [ ] T024 [P] Implement page visibility handling (`visibilitychange` hidden and `pagehide` emit `pause` and `release-camera` events) in `src/app/visibility.ts` (FR-019)
+- [ ] T025 [P] Implement read-only test state hook (`window.__witchrider`) enabled only when built with `--mode e2e` and `?test=1`, never in production builds, in `src/app/test-hook.ts`
 
 **Checkpoint**: Foundation ready; user stories can begin
 
@@ -71,29 +72,29 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 1
 
-- [ ] T025 [P] [US1] Write `tests/unit/keyboard-provider.test.ts`: key mapping from contracts/input-provider.md, steer ramps over 150 ms, confidence 1, status `tracking`
-- [ ] T026 [P] [US1] Write `tests/unit/flight-step.test.ts`: same state after 1 s simulated at 30 and 144 render FPS; pitch ≤ ±35°, bank ≤ 45° with auto-level; boost and brake change speed within limits
-- [ ] T027 [P] [US1] Write `tests/unit/flight-bounds.test.ts`: position stays within 4000 m square and 5–600 m altitude; warning flag within 100 m of an edge; soft turn-back force applied (FR-001)
-- [ ] T028 [P] [US1] Write `tests/unit/collision.test.ts`: swept sphere at max boost speed cannot pass a 1 m thick box; hit multiplies speed by 0.4 and pushes out along normal; 3 hits within 3 s or below terrain triggers respawn at last passed ring (or spawn) facing next ring with 2 s invulnerability (FR-013, FR-014)
-- [ ] T029 [P] [US1] Write `tests/e2e/keyboard-flight.spec.ts`: menu → Play → steer/pitch change heading/altitude → Esc pauses → Resume continues from same state; extend with Free Flight and Time Trial cases (start and fly with keyboard only) once US4 and US6 land (constitution II)
+- [ ] T026 [P] [US1] Write `tests/unit/keyboard-provider.test.ts`: key mapping from contracts/input-provider.md, steer ramps over 150 ms, confidence 1, status `tracking`
+- [ ] T027 [P] [US1] Write `tests/unit/flight-step.test.ts`: same state after 1 s simulated at 30 and 144 render FPS; pitch ≤ ±35°, bank ≤ 45° with auto-level; boost and brake change speed within limits
+- [ ] T028 [P] [US1] Write `tests/unit/flight-bounds.test.ts`: position stays within 4000 m square and 5–600 m altitude; warning flag within 100 m of an edge; soft turn-back force applied (FR-001)
+- [ ] T029 [P] [US1] Write `tests/unit/collision.test.ts`: swept sphere at max boost speed cannot pass a 1 m thick box; hit multiplies speed by 0.4 and pushes out along normal; 3 hits within 3 s or below terrain triggers respawn at last passed ring (or spawn) facing next ring with 2 s invulnerability (FR-013, FR-014)
+- [ ] T030 [P] [US1] Write `tests/e2e/keyboard-flight.spec.ts`: menu → Play → steer/pitch change heading/altitude → Esc pauses → Resume continues from same state; extend with Free Flight and Time Trial cases (start and fly with keyboard only) once US4 and US6 land (constitution II)
 
 ### Implementation for User Story 1
 
-- [ ] T030 [P] [US1] Implement `KeyboardProvider` in `src/input/keyboard-provider.ts` (FR-001)
-- [ ] T031 [P] [US1] Implement `FlightState` and `createFlightState()` in `src/flight/flight-state.ts` per data-model.md
-- [ ] T032 [US1] Implement pure `step(state, control, dt)` arcade model (speed-dependent turn rate, bounded pitch, visual bank, auto-level, drag, boost/brake) in `src/flight/step.ts` (depends on T031)
-- [ ] T033 [US1] Implement world bounds, edge warning and soft turn-back in `src/flight/bounds.ts` (FR-001)
-- [ ] T034 [US1] Implement heightfield/box/cylinder colliders and swept-sphere test with substeps in `src/flight/collision.ts` (FR-013)
-- [ ] T035 [US1] Implement hit response and respawn rules, with `respawnPoint` = last ring passed in the current run in any mode (else spawn), in `src/flight/respawn.ts` (FR-014)
-- [ ] T036 [P] [US1] Implement chase camera (damping, look-ahead, distance from the `chaseDistance` setting, speed FOV, `reducedMotion` flag limiting FOV change to 5° and disabling shake) in `src/flight/chase-camera.ts` (FR-015)
-- [ ] T037 [P] [US1] Implement procedural rider and broom mesh animated by bank/pitch in `src/flight/rider-model.ts`
-- [ ] T038 [P] [US1] Create a placeholder scene (ground plane, a few box obstacles, lighting) in `src/world/placeholder-scene.ts` (replaced in US4)
-- [ ] T039 [P] [US1] Implement main menu with Play, Free Flight, Race, Time Trial, Settings, Controls, Calibration (unbuilt entries shown disabled) in `src/ui/main-menu.ts` (FR-020)
-- [ ] T040 [P] [US1] Implement pause menu (Resume, Restart, Menu; Enter resumes) in `src/ui/pause-menu.ts`
-- [ ] T041 [P] [US1] Implement HUD base (speed, altitude, heading, pause indicator, boundary warning) in `src/ui/hud.ts` (FR-016)
-- [ ] T042 [US1] Wire loop, provider, simulation, camera, renderer, menus and visibility pause in `src/app/game.ts` and `src/main.ts` (depends on T017, T030–T041)
+- [ ] T031 [P] [US1] Implement `KeyboardProvider` in `src/input/keyboard-provider.ts` (FR-001)
+- [ ] T032 [P] [US1] Implement `FlightState` and `createFlightState()` in `src/flight/flight-state.ts` per data-model.md
+- [ ] T033 [US1] Implement pure `step(state, control, dt)` arcade model (speed-dependent turn rate, bounded pitch, visual bank, auto-level, drag, boost/brake) in `src/flight/step.ts` (depends on T032)
+- [ ] T034 [US1] Implement world bounds, edge warning and soft turn-back in `src/flight/bounds.ts` (FR-001)
+- [ ] T035 [US1] Implement heightfield/box/cylinder colliders and swept-sphere test with substeps in `src/flight/collision.ts` (FR-013)
+- [ ] T036 [US1] Implement hit response and respawn rules, with `respawnPoint` = last ring passed in the current run in any mode (else spawn), in `src/flight/respawn.ts` (FR-014)
+- [ ] T037 [P] [US1] Implement chase camera (damping, look-ahead, distance from the `chaseDistance` setting, speed FOV, `reducedMotion` flag limiting FOV change to 5° and disabling shake) in `src/flight/chase-camera.ts` (FR-015)
+- [ ] T038 [P] [US1] Implement procedural rider and broom mesh animated by bank/pitch in `src/flight/rider-model.ts`
+- [ ] T039 [P] [US1] Create a placeholder scene (ground plane, a few box obstacles, lighting) in `src/world/placeholder-scene.ts` (replaced in US4)
+- [ ] T040 [P] [US1] Implement main menu with Play, Free Flight, Race, Time Trial, Settings, Controls, Calibration (unbuilt entries shown disabled) in `src/ui/main-menu.ts` (FR-020)
+- [ ] T041 [P] [US1] Implement pause menu (Resume, Restart, Menu; Enter resumes) in `src/ui/pause-menu.ts`
+- [ ] T042 [P] [US1] Implement HUD base (speed, altitude, heading, pause indicator, boundary warning) in `src/ui/hud.ts` (FR-016)
+- [ ] T043 [US1] Wire loop, provider, simulation, camera, renderer, menus and visibility pause in `src/app/game.ts` and `src/main.ts` (depends on T018, T031–T042)
 
-**Checkpoint**: Keyboard-only game is playable; T025–T029 pass
+**Checkpoint**: Keyboard-only game is playable; T026–T030 pass
 
 ---
 
@@ -105,36 +106,36 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 2
 
-- [ ] T043 [P] [US2] Write `tests/unit/pose-mapping.test.ts` with fixtures in `tests/fixtures/poses/`: steer from hip-midpoint→shoulder-midpoint angle normalized by torso length; pitch from wrist height; coordinates always unmirrored; toggling preview mirror never flips steer sign
-- [ ] T044 [P] [US2] Write `tests/unit/filters.test.ts`: outlier rejection of jumps > 0.5 within one sample; One Euro with min cutoff 1.0 Hz, beta 0.02, d-cutoff 1.0 Hz; dead zone 0.08 with 0.02 hysteresis; sensitivity gain; output clamped to [-1, 1] (FR-010)
-- [ ] T045 [P] [US2] Write `tests/unit/reliability.test.ts`: reliable only when mean shoulder+hip visibility ≥ 0.6 and torso length within 50–200% of calibrated length
-- [ ] T046 [P] [US2] Write `tests/unit/calibration.test.ts`: each range must exceed 2× dead zone; lean beyond 20° from neutral or hand travel beyond 0.6 × torso length is rejected as too large, with a reason (FR-002, constitution II)
-- [ ] T047 [P] [US2] Write `tests/unit/marker-detector.test.ts` with synthetic `ImageData`: HSV threshold, blob centroid, reject area < 0.1% or > 10% of frame, low confidence when colors overlap (FR-012)
-- [ ] T048 [P] [US2] Write `tests/unit/capabilities.test.ts`: insecure context and missing `getUserMedia`/WebGL2 disable camera options with a reason (FR-019)
-- [ ] T049 [P] [US2] Write `tests/e2e/camera-failure.spec.ts`: permission denied, no camera, device ended mid-flight (status goes straight to `error` and the game pauses), and model load failure each show a message and offer keyboard play; with a delayed model stub, keyboard play is available while the model loads (FR-002, SC-002)
-- [ ] T050 [P] [US2] Write `tests/e2e/camera-lifecycle.spec.ts`: every `MediaStreamTrack` reaches `readyState === 'ended'` within 1 s of leaving the game, switching to keyboard, and hiding the page; after the page is shown again the camera stays off until the player deliberately resumes, then restarts (FR-018, FR-019, SC-006)
-- [ ] T051 [P] [US2] Write `tests/e2e/camera-calibration.spec.ts`: no camera request before consent; wizard completes with stubbed pose sequence; direction check passes in mirrored and unmirrored preview; flight responds to stubbed lean; with the debug panel enabled it shows landmarks, raw and filtered values, confidence, status, inference Hz and ms, frame time and latency (FR-011)
+- [ ] T044 [P] [US2] Write `tests/unit/pose-mapping.test.ts` with fixtures in `tests/fixtures/poses/`: steer from hip-midpoint→shoulder-midpoint angle normalized by torso length; pitch from wrist height; coordinates always unmirrored; toggling preview mirror never flips steer sign
+- [ ] T045 [P] [US2] Write `tests/unit/filters.test.ts`: outlier rejection of jumps > 0.5 within one sample; One Euro with min cutoff 1.0 Hz, beta 0.02, d-cutoff 1.0 Hz; dead zone 0.08 with 0.02 hysteresis; sensitivity gain; output clamped to [-1, 1] (FR-010)
+- [ ] T046 [P] [US2] Write `tests/unit/reliability.test.ts`: reliable only when mean shoulder+hip visibility ≥ 0.6 and torso length within 50–200% of calibrated length
+- [ ] T047 [P] [US2] Write `tests/unit/calibration.test.ts`: each range must exceed 2× dead zone; lean beyond 20° from neutral or hand travel beyond 0.6 × torso length is rejected as too large, with a reason (FR-002, constitution II)
+- [ ] T048 [P] [US2] Write `tests/unit/marker-detector.test.ts` with synthetic `ImageData`: HSV threshold, blob centroid, reject area < 0.1% or > 10% of frame, low confidence when colors overlap (FR-012)
+- [ ] T049 [P] [US2] Write `tests/unit/capabilities.test.ts`: insecure context and missing `getUserMedia`/WebGL2 disable camera options with a reason (FR-019)
+- [ ] T050 [P] [US2] Write `tests/e2e/camera-failure.spec.ts`: permission denied, no camera, device ended mid-flight (status goes straight to `error` and the game pauses), and model load failure each show a message and offer keyboard play; with a delayed model stub, keyboard play is available while the model loads (FR-002, SC-002)
+- [ ] T051 [P] [US2] Write `tests/e2e/camera-lifecycle.spec.ts`: every `MediaStreamTrack` reaches `readyState === 'ended'` within 1 s of leaving the game, switching to keyboard, and hiding the page; after the page is shown again the camera stays off until the player deliberately resumes, then restarts (FR-018, FR-019, SC-006)
+- [ ] T052 [P] [US2] Write `tests/e2e/camera-calibration.spec.ts`: no camera request before consent; wizard completes with stubbed pose sequence; direction check passes in mirrored and unmirrored preview; flight responds to stubbed lean; with the debug panel enabled it shows landmarks, raw and filtered values, confidence, status, inference Hz and ms, frame time and latency (FR-011)
 
 ### Implementation for User Story 2
 
-- [ ] T052 [P] [US2] Add `scripts/copy-mediapipe-assets.mjs` (run on `postinstall`) copying the pose landmarker lite model and WASM files into `public/models/`; record their licenses in `docs/licenses.md` (FR-008)
-- [ ] T053 [P] [US2] Implement browser capability and secure-context checks in `src/app/capabilities.ts` (FR-019)
-- [ ] T054 [P] [US2] Implement camera session (`getUserMedia` 640×480 at 30 fps with fallback constraints, device selection, `ended`/`devicechange` → `device-lost`, `stop()` ends all tracks) in `src/input/camera-session.ts` (FR-002, FR-018)
-- [ ] T055 [P] [US2] Implement local pose landmarker loader (`VIDEO` mode, model from `/models/`, loads asynchronously without blocking menus or keyboard play, failure → `model-load-failed`) in `src/tracking/pose-landmarker.ts`
-- [ ] T056 [US2] Implement inference loop on its own timer, 30 Hz adapting down to 15 Hz, skipping frames while a call is in flight, with optional worker in `src/tracking/inference.worker.ts` and main-thread fallback, in `src/tracking/inference-loop.ts` (research R-02; depends on T055)
-- [ ] T057 [P] [US2] Implement reliability check in `src/tracking/reliability.ts`
-- [ ] T058 [P] [US2] Implement pose-to-control mapping in `src/tracking/pose-mapping.ts`
-- [ ] T059 [P] [US2] Implement outlier, One Euro, dead-zone/hysteresis and clamp filters in `src/tracking/filters.ts` (FR-010)
-- [ ] T060 [P] [US2] Implement optional two-color marker detector in `src/tracking/marker-detector.ts` (FR-012)
-- [ ] T061 [P] [US2] Implement calibration profile capture and validation (memory only, never stored) in `src/tracking/calibration.ts`
-- [ ] T062 [US2] Implement `WebcamProvider` composing T054–T061; non-blocking `sample()`; cruise throttle from preset; boost/brake from keyboard; `stop()` closes landmarker and clears buffers, in `src/input/webcam-provider.ts` (FR-009, FR-018)
-- [ ] T063 [P] [US2] Implement consent screen explaining camera use and on-device processing in `src/ui/consent-screen.ts` (FR-002)
-- [ ] T064 [US2] Implement calibration wizard (framing guide, neutral + left/right/up/down samples with rejection guidance, mirror toggle, direction check) in `src/ui/calibration-wizard.ts` (FR-002)
-- [ ] T065 [P] [US2] Implement camera error screen mapping each `InputError` code to a message with a keyboard option in `src/ui/camera-error.ts`
-- [ ] T066 [P] [US2] Implement debug panel (landmarks, markers, raw/filtered values, confidence, status, inference Hz and ms, frame time, latency estimate) in `src/tracking/debug-panel.ts` (FR-011)
-- [ ] T067 [US2] Implement control switching that stops the camera when switching to keyboard, leaving the game or on `release-camera`, and restarts it only on deliberate resume after the page is shown again, in `src/app/control-switch.ts` and wire into `src/app/game.ts` (FR-018, FR-019)
+- [ ] T053 [P] [US2] Add `scripts/copy-mediapipe-assets.mjs` (run on `postinstall`) copying the pose landmarker lite model and WASM files into `public/models/`; record their licenses in `docs/licenses.md` (FR-008)
+- [ ] T054 [P] [US2] Implement browser capability and secure-context checks in `src/app/capabilities.ts` (FR-019)
+- [ ] T055 [P] [US2] Implement camera session (`getUserMedia` 640×480 at 30 fps with fallback constraints, device selection, `ended`/`devicechange` → `device-lost`, `stop()` ends all tracks) in `src/input/camera-session.ts` (FR-002, FR-018)
+- [ ] T056 [P] [US2] Implement local pose landmarker loader (`VIDEO` mode, model from `/models/`, loads asynchronously without blocking menus or keyboard play, failure → `model-load-failed`) in `src/tracking/pose-landmarker.ts`
+- [ ] T057 [US2] Implement inference loop on its own timer, 30 Hz adapting down to 15 Hz, skipping frames while a call is in flight, with optional worker in `src/tracking/inference.worker.ts` and main-thread fallback, in `src/tracking/inference-loop.ts` (research R-02; depends on T056)
+- [ ] T058 [P] [US2] Implement reliability check in `src/tracking/reliability.ts`
+- [ ] T059 [P] [US2] Implement pose-to-control mapping in `src/tracking/pose-mapping.ts`
+- [ ] T060 [P] [US2] Implement outlier, One Euro, dead-zone/hysteresis and clamp filters in `src/tracking/filters.ts` (FR-010)
+- [ ] T061 [P] [US2] Implement optional two-color marker detector in `src/tracking/marker-detector.ts` (FR-012)
+- [ ] T062 [P] [US2] Implement calibration profile capture and validation (memory only, never stored) in `src/tracking/calibration.ts`
+- [ ] T063 [US2] Implement `WebcamProvider` composing T055–T062; non-blocking `sample()`; cruise throttle from preset; boost/brake from keyboard; `stop()` closes landmarker and clears buffers, in `src/input/webcam-provider.ts` (FR-009, FR-018)
+- [ ] T064 [P] [US2] Implement consent screen explaining camera use and on-device processing in `src/ui/consent-screen.ts` (FR-002)
+- [ ] T065 [US2] Implement calibration wizard (framing guide, neutral + left/right/up/down samples with rejection guidance, mirror toggle, direction check) in `src/ui/calibration-wizard.ts` (FR-002)
+- [ ] T066 [P] [US2] Implement camera error screen mapping each `InputError` code to a message with a keyboard option in `src/ui/camera-error.ts`
+- [ ] T067 [P] [US2] Implement debug panel (landmarks, markers, raw/filtered values, confidence, status, inference Hz and ms, frame time, latency estimate) in `src/tracking/debug-panel.ts` (FR-011)
+- [ ] T068 [US2] Implement control switching that stops the camera when switching to keyboard, leaving the game or on `release-camera`, and restarts it only on deliberate resume after the page is shown again, in `src/app/control-switch.ts` and wire into `src/app/game.ts` (FR-018, FR-019)
 
-**Checkpoint**: Camera flight works with fake media; T043–T051 pass; keyboard still works
+**Checkpoint**: Camera flight works with fake media; T044–T052 pass; keyboard still works
 
 ---
 
@@ -146,19 +147,19 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 3
 
-- [ ] T068 [P] [US3] Write `tests/unit/tracking-status.test.ts`: every transition in contracts/tracking-status.md at 300 ms, 1.5 s and 500 ms reliable; each timing met within ± 16.7 ms (one simulation step); device-lost moves any active status straight to `error`; `lost` never returns to `tracking` without resume (FR-003, SC-002)
-- [ ] T069 [P] [US3] Write `tests/unit/stale-samples.test.ts`: samples older than 300 ms at consumption are dropped, never applied (FR-010, SC-002)
-- [ ] T070 [P] [US3] Write `tests/integration/loss-no-acceleration.test.ts` with `MockProvider` → `step()`: speed never increases in `stale`, `lost` or `resumable`; steer/pitch reach 0 within 250 ms and throttle reaches 50% cruise within 500 ms (each ± 16.7 ms); after resume throttle takes ≥ 1 s to reach cruise (FR-003, SC-002)
+- [ ] T069 [P] [US3] Write `tests/unit/tracking-status.test.ts`: every transition in contracts/tracking-status.md at 300 ms, 1.5 s and 500 ms reliable; each timing met within ± 16.7 ms (one simulation step); device-lost moves any active status straight to `error`; `lost` never returns to `tracking` without resume (FR-003, SC-002)
+- [ ] T070 [P] [US3] Write `tests/unit/stale-samples.test.ts`: samples older than 300 ms at consumption are dropped, never applied (FR-010, SC-002)
+- [ ] T071 [P] [US3] Write `tests/integration/loss-no-acceleration.test.ts` with `MockProvider` → `step()`: speed never increases in `stale`, `lost` or `resumable`; steer/pitch reach 0 within 250 ms and throttle reaches 50% cruise within 500 ms (each ± 16.7 ms); after resume throttle takes ≥ 1 s to reach cruise (FR-003, SC-002)
 
 ### Implementation for User Story 3
 
-- [ ] T071 [US3] Implement the tracking-status state machine, including device-lost transitions to `error`, in `src/tracking/tracking-status.ts`
-- [ ] T072 [US3] Implement loss effects (steer/pitch ramp, throttle ramp, resume ramp) in `src/tracking/loss-effects.ts` and apply them in `src/input/webcam-provider.ts`
-- [ ] T073 [US3] Enforce "speed never increases while status ∈ {stale, lost, resumable}" in `src/flight/step.ts`
-- [ ] T074 [P] [US3] Implement tracking-loss pause screen (re-framing help, Resume enabled only when `resumable`) in `src/ui/tracking-pause.ts`
-- [ ] T075 [P] [US3] Add tracking confidence, status and stale warning to `src/ui/hud.ts` with `aria-live` announcements (FR-016)
+- [ ] T072 [US3] Implement the tracking-status state machine, including device-lost transitions to `error`, in `src/tracking/tracking-status.ts`
+- [ ] T073 [US3] Implement loss effects (steer/pitch ramp, throttle ramp, resume ramp) in `src/tracking/loss-effects.ts` and apply them in `src/input/webcam-provider.ts`
+- [ ] T074 [US3] Enforce "speed never increases while status ∈ {stale, lost, resumable}" in `src/flight/step.ts`
+- [ ] T075 [P] [US3] Implement tracking-loss pause screen (re-framing help, Resume enabled only when `resumable`) in `src/ui/tracking-pause.ts`
+- [ ] T076 [P] [US3] Add tracking confidence, status and stale warning to `src/ui/hud.ts` with `aria-live` announcements (FR-016)
 
-**Checkpoint**: P1 stories complete; T068–T070 pass
+**Checkpoint**: P1 stories complete; T069–T071 pass
 
 ---
 
@@ -170,22 +171,22 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 4
 
-- [ ] T076 [P] [US4] Write `tests/unit/world-seed.test.ts`: same seed → identical hash of generated instance transforms; different seed → different hash (FR-004)
-- [ ] T077 [P] [US4] Write `tests/unit/course.test.ts`: ring indices contiguous from 0; every ring inside bounds and clear of colliders; guided route passes city, river valley, forest and mountains
+- [ ] T077 [P] [US4] Write `tests/unit/world-seed.test.ts`: same seed → identical hash of generated instance transforms; different seed → different hash (FR-004)
+- [ ] T078 [P] [US4] Write `tests/unit/course.test.ts`: ring indices contiguous from 0; every ring inside bounds and clear of colliders; guided route passes city, river valley, forest and mountains
 
 ### Implementation for User Story 4
 
-- [ ] T078 [P] [US4] Implement chunked heightfield terrain with mountains, valley and 2 LOD levels plus its collider in `src/world/terrain.ts`
-- [ ] T079 [P] [US4] Implement city skyline and roads with `InstancedMesh` buildings and box colliders in `src/world/city.ts`
-- [ ] T080 [P] [US4] Implement river and valley floor in `src/world/river-valley.ts`
-- [ ] T081 [P] [US4] Implement instanced forest with cylinder colliders, density from quality preset, in `src/world/forest.ts`
-- [ ] T082 [P] [US4] Implement sky, fog, directional/ambient light, simple clouds and optional shadows in `src/world/sky.ts`
-- [ ] T083 [P] [US4] Implement ring meshes with next-ring highlight in `src/world/rings.ts`
-- [ ] T084 [US4] Implement seeded course generation (spawn transform, ordered rings) in `src/world/course.ts`
-- [ ] T085 [US4] Assemble world from `WorldConfig` (seed, regions, quality) and replace the placeholder scene in `src/world/world.ts` (depends on T078–T084)
-- [ ] T086 [US4] Implement Free Flight mode (no timer, rings as optional guided route, next-ring arrow) in `src/gameplay/free-flight.ts` and enable it in `src/ui/main-menu.ts`
+- [ ] T079 [P] [US4] Implement chunked heightfield terrain with mountains, valley and 2 LOD levels plus its collider in `src/world/terrain.ts`
+- [ ] T080 [P] [US4] Implement city skyline and roads with `InstancedMesh` buildings and box colliders in `src/world/city.ts`
+- [ ] T081 [P] [US4] Implement river and valley floor in `src/world/river-valley.ts`
+- [ ] T082 [P] [US4] Implement instanced forest with cylinder colliders, density from quality preset, in `src/world/forest.ts`
+- [ ] T083 [P] [US4] Implement sky, fog, directional/ambient light, simple clouds and optional shadows in `src/world/sky.ts`
+- [ ] T084 [P] [US4] Implement ring meshes with next-ring highlight in `src/world/rings.ts`
+- [ ] T085 [US4] Implement seeded course generation (spawn transform, ordered rings) in `src/world/course.ts`
+- [ ] T086 [US4] Assemble world from `WorldConfig` (seed, regions, quality) and replace the placeholder scene in `src/world/world.ts` (depends on T079–T085)
+- [ ] T087 [US4] Implement Free Flight mode (no timer, rings as optional guided route, next-ring arrow) in `src/gameplay/free-flight.ts` and enable it in `src/ui/main-menu.ts`
 
-**Checkpoint**: Free Flight across the full world; T076–T077 pass
+**Checkpoint**: Free Flight across the full world; T077–T078 pass
 
 ---
 
@@ -197,21 +198,21 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 5
 
-- [ ] T087 [P] [US5] Write `tests/unit/ring-crossing.test.ts`: segment `prevPos → pos` crossing the next ring's plane inside its radius in the normal direction counts once; outside radius or reaching a later ring first sets `missedRing`; later rings never count until the missed ring is passed (FR-005, SC-001)
-- [ ] T088 [P] [US5] Write `tests/unit/race-state.test.ts`: `countdown → running ⇄ paused → finished`; timer starts at countdown end; paused time excluded; restart returns to `countdown`
-- [ ] T089 [P] [US5] Write `tests/integration/course-run.test.ts`: an autopilot in `tests/support/autopilot.ts` producing keyboard `ControlState` completes the seeded course with every ring counted exactly once, in order (SC-001)
-- [ ] T090 [P] [US5] Write `tests/e2e/race-keyboard.spec.ts`: Race → countdown → autopilot key presses complete the course → results screen → Restart (SC-001)
+- [ ] T088 [P] [US5] Write `tests/unit/ring-crossing.test.ts`: segment `prevPos → pos` crossing the next ring's plane inside its radius in the normal direction counts once; outside radius or reaching a later ring first sets `missedRing`; later rings never count until the missed ring is passed (FR-005, SC-001)
+- [ ] T089 [P] [US5] Write `tests/unit/race-state.test.ts`: `countdown → running ⇄ paused → finished`; timer starts at countdown end; paused time excluded; restart returns to `countdown`
+- [ ] T090 [P] [US5] Write `tests/integration/course-run.test.ts`: an autopilot in `tests/support/autopilot.ts` producing keyboard `ControlState` completes the seeded course with every ring counted exactly once, in order (SC-001)
+- [ ] T091 [P] [US5] Write `tests/e2e/race-keyboard.spec.ts`: Race → countdown → autopilot key presses complete the course → results screen → Restart (SC-001)
 
 ### Implementation for User Story 5
 
-- [ ] T091 [P] [US5] Implement ring-crossing detection in `src/gameplay/ring-crossing.ts`
-- [ ] T092 [P] [US5] Implement `RaceState` per data-model.md in `src/gameplay/race-state.ts`
-- [ ] T093 [US5] Implement Race mode (countdown, crossing → next ring, missed-ring flag, update `respawnPoint` on each crossing, finish) in `src/gameplay/race-mode.ts` (depends on T091, T092)
-- [ ] T094 [P] [US5] Implement countdown overlay with `aria-live` in `src/ui/countdown.ts`
-- [ ] T095 [P] [US5] Implement results screen (time, Restart, Menu) in `src/ui/results.ts`
-- [ ] T096 [US5] Add timer, ring progress, next-ring direction and distance, and "Missed ring – turn back" message to `src/ui/hud.ts` (FR-016)
+- [ ] T092 [P] [US5] Implement ring-crossing detection in `src/gameplay/ring-crossing.ts`
+- [ ] T093 [P] [US5] Implement `RaceState` per data-model.md in `src/gameplay/race-state.ts`
+- [ ] T094 [US5] Implement Race mode (countdown, crossing → next ring, missed-ring flag, update `respawnPoint` on each crossing, finish) in `src/gameplay/race-mode.ts` (depends on T092, T093)
+- [ ] T095 [P] [US5] Implement countdown overlay with `aria-live` in `src/ui/countdown.ts`
+- [ ] T096 [P] [US5] Implement results screen (time, Restart, Menu) in `src/ui/results.ts`
+- [ ] T097 [US5] Add timer, ring progress, next-ring direction and distance, and "Missed ring – turn back" message to `src/ui/hud.ts` (FR-016)
 
-**Checkpoint**: Race playable end to end; T087–T090 pass
+**Checkpoint**: Race playable end to end; T088–T091 pass
 
 ---
 
@@ -223,16 +224,16 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 6
 
-- [ ] T097 [P] [US6] Write `tests/unit/best-times.test.ts`: only valid runs (all rings in order, paused time excluded, no debug/tuning overrides) that beat the stored time are written (FR-006)
-- [ ] T098 [P] [US6] Write `tests/e2e/persistence.spec.ts`: best time survives reload; corrupt `witchrider:best-times` value recovers with defaults and a notice (FR-006, FR-007)
+- [ ] T098 [P] [US6] Write `tests/unit/best-times.test.ts`: only valid runs (all rings in order, paused time excluded, no debug/tuning overrides) that beat the stored time are written (FR-006)
+- [ ] T099 [P] [US6] Write `tests/e2e/persistence.spec.ts`: best time survives reload; corrupt `witchrider:best-times` value recovers with defaults and a notice (FR-006, FR-007)
 
 ### Implementation for User Story 6
 
-- [ ] T099 [US6] Implement best-times read/write on the storage adapter in `src/persistence/best-times.ts`
-- [ ] T100 [US6] Implement Time Trial mode reusing Race mode with a `valid` flag cleared by debug/tuning overrides in `src/gameplay/time-trial.ts`
-- [ ] T101 [US6] Show personal best on mode select and results, and enable Time Trial in `src/ui/main-menu.ts` and `src/ui/results.ts`
+- [ ] T100 [US6] Implement best-times read/write on the storage adapter in `src/persistence/best-times.ts`
+- [ ] T101 [US6] Implement Time Trial mode reusing Race mode with a `valid` flag cleared by debug/tuning overrides in `src/gameplay/time-trial.ts`
+- [ ] T102 [US6] Show personal best on mode select and results, and enable Time Trial in `src/ui/main-menu.ts` and `src/ui/results.ts`
 
-**Checkpoint**: Time trial with persistent best; T097–T098 pass
+**Checkpoint**: Time trial with persistent best; T098–T099 pass
 
 ---
 
@@ -244,47 +245,53 @@ description: "Task list for WitchRider MVP"
 
 ### Tests for User Story 7
 
-- [ ] T102 [P] [US7] Write `tests/e2e/settings.spec.ts`: each setting in FR-007 changes behavior and survives reload; disabled storage shows the session-only notice (FR-007)
-- [ ] T103 [P] [US7] Write `tests/e2e/keyboard-a11y.spec.ts`: every menu, setting and the Controls screen are reachable and operable with Tab, arrows, Enter and Esc, and every control has an accessible name (FR-007, FR-020, SC-007)
-- [ ] T104 [P] [US7] Write `tests/unit/reduced-motion.test.ts`: with reduced motion, chase camera FOV change ≤ 5°, no shake, speed lines disabled (FR-015)
-- [ ] T105 [P] [US7] Write `tests/unit/audio.test.ts` with a mocked `AudioContext`: no context before a user gesture; wind gain rises with speed; mute and volumes apply (FR-017)
+- [ ] T103 [P] [US7] Write `tests/e2e/settings.spec.ts`: each setting in FR-007 changes behavior and survives reload; disabled storage shows the session-only notice (FR-007)
+- [ ] T104 [P] [US7] Write `tests/e2e/keyboard-a11y.spec.ts`: every menu, setting and the Controls screen are reachable and operable with Tab, arrows, Enter and Esc, and every control has an accessible name (FR-007, FR-020, SC-007)
+- [ ] T105 [P] [US7] Write `tests/unit/reduced-motion.test.ts`: with reduced motion, chase camera FOV change ≤ 5°, no shake, speed lines disabled (FR-015)
+- [ ] T106 [P] [US7] Write `tests/unit/audio.test.ts` with a mocked `AudioContext`: no context before a user gesture; wind gain rises with speed; mute and volumes apply (FR-017)
 
 ### Implementation for User Story 7
 
-- [ ] T106 [US7] Implement settings persistence (load on start, debounced 250 ms write) in `src/persistence/settings-store.ts`
-- [ ] T107 [US7] Implement settings screen (quality, control mode, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise preset, chase camera distance, reduced motion, debug panel, master/effects volume, mute) applying changes live, in `src/ui/settings-screen.ts` (FR-007)
-- [ ] T108 [P] [US7] Implement Controls screen (keyboard keys, camera gestures, seated safety guidance) in `src/ui/controls-screen.ts` (FR-020)
-- [ ] T109 [P] [US7] Implement speed lines and camera shake honoring reduced motion in `src/flight/effects.ts` (FR-015)
-- [ ] T110 [P] [US7] Implement audio engine (created on first user gesture, master/effects gain, mute) in `src/audio/audio-engine.ts`
-- [ ] T111 [P] [US7] Implement procedural wind following speed in `src/audio/wind.ts` and synthesized ring chime and collision sound in `src/audio/sfx.ts` (FR-017)
-- [ ] T112 [US7] Show storage notices (corrupt or unavailable) via the announcer in `src/ui/notices.ts`
-- [ ] T113 [US7] Review HUD readability at 1280×720 and 1920×1080 (font size, contrast, layout) in `src/ui/hud.ts` and `src/styles.css` (FR-016)
+- [ ] T107 [US7] Implement settings persistence (load on start, debounced 250 ms write) in `src/persistence/settings-store.ts`
+- [ ] T108 [US7] Implement settings screen (quality, control mode, camera device, preview mirror, sensitivity, dead zone, smoothing, cruise preset, chase camera distance, reduced motion, debug panel, master/effects volume, mute) applying changes live, in `src/ui/settings-screen.ts` (FR-007)
+- [ ] T109 [P] [US7] Implement Controls screen (keyboard keys, camera gestures, seated safety guidance) in `src/ui/controls-screen.ts` (FR-020)
+- [ ] T110 [P] [US7] Implement speed lines and camera shake honoring reduced motion in `src/flight/effects.ts` (FR-015)
+- [ ] T111 [P] [US7] Implement audio engine (created on first user gesture, master/effects gain, mute) in `src/audio/audio-engine.ts`
+- [ ] T112 [P] [US7] Implement procedural wind following speed in `src/audio/wind.ts` and synthesized ring chime and collision sound in `src/audio/sfx.ts` (FR-017)
+- [ ] T113 [US7] Show storage notices (corrupt or unavailable) via the announcer in `src/ui/notices.ts`
+- [ ] T114 [US7] Review HUD readability at 1280×720 and 1920×1080 (font size, contrast, layout) in `src/ui/hud.ts` and `src/styles.css` (FR-016)
 
-**Checkpoint**: All P2 gameplay stories complete; T102–T105 pass
+**Checkpoint**: All P2 gameplay stories complete; T103–T106 pass
 
 ---
 
 ## Phase 10: User Story 8 - Delivery (Priority: P2)
 
-**Goal**: Clean build, all checks green, static HTTPS deployment documented, privacy verified.
+**Goal**: All checks green in GitHub Actions, automatic deploys to Cloudflare Pages at https://witchrider.thixpin.me over HTTPS at $0/month, privacy verified.
 
-**Independent Test**: From a clean clone, run install, all checks and the build; serve `dist/` statically and play.
+**Independent Test**: Open a PR and see checks plus a preview URL; merge and see the production smoke test pass on https://witchrider.thixpin.me.
 
 ### Tests for User Story 8
 
-- [ ] T114 [P] [US8] Write `tests/e2e/privacy.spec.ts`: after load, a camera-controlled session makes no network requests, and storage contains only `witchrider:settings` and `witchrider:best-times` with no camera-derived fields (FR-018, SC-005)
-- [ ] T115 [P] [US8] Write `tests/e2e/static-build.spec.ts`: production `dist/` served by `vite preview` loads, serves the model and WASM from same origin, and reaches the menu with no console errors (FR-008)
+- [ ] T115 [P] [US8] Write `tests/e2e/privacy.spec.ts`: after load, a camera-controlled session makes no network requests, and storage contains only `witchrider:settings` and `witchrider:best-times` with no camera-derived fields (FR-018, SC-005)
+- [ ] T116 [P] [US8] Write `tests/e2e/static-build.spec.ts`: production `dist/` served by `vite preview` loads, serves the model and WASM from same origin, and reaches the menu with no console errors; the CSP from `public/_headers` is applied in this test and does not block the pose model or worker (FR-008, FR-024)
+- [ ] T117 [P] [US8] Write `tests/smoke/deployed.spec.ts` and a `test:smoke` script (Playwright, `BASE_URL` env, no fake camera): HTTPS certificate valid; `http://witchrider.thixpin.me` redirects to `https://`; `Content-Security-Policy`, `Permissions-Policy: camera=(self)…`, `Strict-Transport-Security`, `X-Content-Type-Options` present; `.wasm` served as `application/wasm`; model file returns 200; `/assets/*` has `immutable` cache; menu reachable with no console errors (FR-024, SC-009)
 
 ### Implementation for User Story 8
 
-- [ ] T116 [P] [US8] Write `docs/deployment.md`: S3 private bucket + CloudFront with OAC, HTTPS redirect, cache rules (hashed assets long, `index.html` short), `application/wasm` and model MIME types; state that nothing is provisioned automatically
-- [ ] T117 [P] [US8] Write `docs/architecture.md` (diagram and module map from plan.md) and `docs/calibration.md` (seated setup, prop, markers, troubleshooting)
-- [ ] T118 [P] [US8] Write `docs/manual-camera-checklist.md` (lighting, framing, marker occlusion, comfort range, left/right in both mirror modes, loss and recovery, latency, camera light off after exit; each result passed/failed/unverified)
-- [ ] T119 [P] [US8] Create `docs/performance.md` template (device, browser, quality, average and p95 frame time, inference ms and Hz, or "unmeasured") (FR-022, SC-004)
-- [ ] T120 [US8] Write `README.md`: setup, commands, controls, calibration, troubleshooting, browser support, privacy behavior, architecture, asset licenses, test commands, limitations
-- [ ] T121 [US8] Run `npm ci && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build` from a clean clone and record results in `docs/implementation-status.md` (SC-003)
+- [ ] T118 [P] [US8] Create `public/_headers` with the cache, CSP, Permissions-Policy, HSTS, `nosniff` and Referrer-Policy rules from research.md R-12 (add a `.task` `Content-Type` rule only if the smoke test shows it is needed) (FR-024)
+- [ ] T119 [P] [US8] Create `wrangler.toml` (`name = "witchrider"`, `pages_build_output_dir = "dist"`, `compatibility_date`), add pinned `wrangler` devDependency, and add scripts `deploy` (`wrangler pages deploy dist --project-name=witchrider --branch=main`) and `deploy:preview` in `package.json` (FR-023)
+- [ ] T120 [P] [US8] Write `scripts/check-pages-limits.mjs`: walk `dist/`, fail with a clear message if file count > 20,000 or any file > 25 MiB, print totals (FR-025, SC-010)
+- [ ] T121 [US8] Add `deploy-preview` and `deploy-production` jobs to `.github/workflows/ci.yml` per contracts/deployment.md: need `verify`; download the `dist` artifact; `npx wrangler pages deploy` with `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets; preview only for same-repo PRs, posting the preview URL as a PR comment; production only on push to `main` in the `production` environment, then `npm run test:smoke` against https://witchrider.thixpin.me; `concurrency` per ref; actions pinned to commit SHAs (FR-023, SC-008; depends on T010, T117, T119, T120)
+- [ ] T122 [P] [US8] Write `docs/deployment.md`: Cloudflare Pages Free plan and its current limits; one-time setup by the account owner (create project with `wrangler pages project create witchrider --production-branch=main`; least-privilege API token *Account → Cloudflare Pages → Edit*; GitHub secrets and `production` environment); custom domain `witchrider.thixpin.me` with both DNS paths (Cloudflare zone vs external `CNAME witchrider → witchrider.pages.dev`); HTTPS (automatic certificate, Always Use HTTPS, min TLS 1.2, HSTS); optional `pages.dev` redirect; manual deploy; rollback; cost guard ($0: no Functions/Workers/Web Analytics/paid add-ons, Actions minutes) (FR-008, FR-024, FR-025)
+- [ ] T123 [P] [US8] Write `docs/architecture.md` (diagram and module map from plan.md) and `docs/calibration.md` (seated setup, prop, markers, troubleshooting)
+- [ ] T124 [P] [US8] Write `docs/manual-camera-checklist.md` (lighting, framing, marker occlusion, comfort range, left/right in both mirror modes, loss and recovery, latency, camera light off after exit; each result passed/failed/unverified)
+- [ ] T125 [P] [US8] Create `docs/performance.md` template (device, browser, quality, average and p95 frame time, inference ms and Hz, or "unmeasured") (FR-022, SC-004)
+- [ ] T126 [US8] Write `README.md`: live URL https://witchrider.thixpin.me and CI status badge, setup, commands, controls, calibration, troubleshooting, browser support, privacy behavior, architecture, asset licenses, test commands, limitations
+- [ ] T127 [US8] Run `npm ci && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build` from a clean clone and record results in `docs/implementation-status.md` (SC-003)
+- [ ] T128 [US8] **Account owner, needs explicit approval before any Cloudflare or DNS change**: perform the one-time setup in `docs/deployment.md` (Pages project, API token, GitHub secrets and `production` environment, custom domain, DNS, HTTPS settings); then merge to `main`, confirm the production deploy and smoke test pass within 10 minutes of the push, a deliberately failing PR does not deploy, and record the results and the Cloudflare/GitHub usage shown for the month in `docs/implementation-status.md` (FR-023–FR-025, SC-008–SC-010)
 
-**Checkpoint**: Shippable MVP
+**Checkpoint**: Shippable MVP, live at https://witchrider.thixpin.me
 
 ---
 
@@ -294,19 +301,19 @@ description: "Task list for WitchRider MVP"
 
 **Independent Test**: Finish two time trials; the second shows a ghost following the first run's path.
 
-- [ ] T122 [P] [US9] Write `tests/unit/ghost.test.ts`: recorder samples only position/orientation at a fixed rate; playback interpolates; no camera data in the record (FR-021)
-- [ ] T123 [US9] Implement ghost recorder and playback in `src/gameplay/ghost.ts` and store the path with the best time in `src/persistence/best-times.ts`
-- [ ] T124 [US9] Render translucent ghost rider in `src/world/ghost-model.ts` and enable it in Time Trial
+- [ ] T129 [P] [US9] Write `tests/unit/ghost.test.ts`: recorder samples only position/orientation at a fixed rate; playback interpolates; no camera data in the record (FR-021)
+- [ ] T130 [US9] Implement ghost recorder and playback in `src/gameplay/ghost.ts` and store the path with the best time in `src/persistence/best-times.ts`
+- [ ] T131 [US9] Render translucent ghost rider in `src/world/ghost-model.ts` and enable it in Time Trial
 
 ---
 
 ## Phase 12: Polish & Cross-Cutting Concerns
 
-- [ ] T125 Profile render and inference with the debug panel on available hardware; optimize only measured hotspots (instancing, chunk culling, allocation removal) in affected `src/world/` and `src/tracking/` files (constitution IV)
-- [ ] T126 Record measured results, or "unmeasured", in `docs/performance.md` for High and Low quality (SC-004)
-- [ ] T127 Run the manual camera checklist where a webcam is available; record each item as passed, failed or unverified in `docs/manual-camera-checklist.md` (SC-004)
-- [ ] T128 Run every scenario in `specs/001-witchrider-mvp/quickstart.md` and fix regressions
-- [ ] T129 Complete `docs/traceability.md` (every FR/SC → tasks → tests) and `docs/implementation-status.md` (done, outstanding, known limitations) (FR-022)
+- [ ] T132 Profile render and inference with the debug panel on available hardware; optimize only measured hotspots (instancing, chunk culling, allocation removal) in affected `src/world/` and `src/tracking/` files (constitution IV)
+- [ ] T133 Record measured results, or "unmeasured", in `docs/performance.md` for High and Low quality (SC-004)
+- [ ] T134 Run the manual camera checklist where a webcam is available; record each item as passed, failed or unverified in `docs/manual-camera-checklist.md` (SC-004)
+- [ ] T135 Run every scenario in `specs/001-witchrider-mvp/quickstart.md` and fix regressions
+- [ ] T136 Complete `docs/traceability.md` (every FR/SC → tasks → tests) and `docs/implementation-status.md` (done, outstanding, known limitations) (FR-022)
 
 ---
 
@@ -318,12 +325,12 @@ description: "Task list for WitchRider MVP"
 - **Foundational (Phase 2)**: after Setup; blocks all stories
 - **US1 (Phase 3)**: after Foundational; provides the flight simulation and game wiring that every later story drives
 - **US2 (Phase 4)**: after US1 (needs `src/app/game.ts` and `step()` to fly with camera input)
-- **US3 (Phase 5)**: after US2 (extends `WebcamProvider`); T071 and its tests can start in parallel with US2 because the state machine is pure
+- **US3 (Phase 5)**: after US2 (extends `WebcamProvider`); T072 and its tests can start in parallel with US2 because the state machine is pure
 - **US4 (Phase 6)**: after US1; independent of US2/US3
 - **US5 (Phase 7)**: after US4 (needs course and rings)
 - **US6 (Phase 8)**: after US5
 - **US7 (Phase 9)**: after US1; camera-related settings need US2
-- **US8 (Phase 10)**: after all desired stories
+- **US8 (Phase 10)**: after all desired stories; T010 (CI verify) runs from Phase 1 onward, and the deploy tasks (T118–T121, T128) can be done as soon as US1 is playable if an early live preview is wanted
 - **US9 (Phase 11)**: after US6; optional
 - **Polish (Phase 12)**: last
 
@@ -342,17 +349,17 @@ Plan phase 1 ≈ Phases 1–2 + US1 skeleton; plan phase 2 = US2 + US3; plan pha
 ### User Story 2
 
 ```text
-Task: "T043 pose-mapping tests"   Task: "T044 filter tests"   Task: "T045 reliability tests"
-Task: "T046 calibration tests"    Task: "T047 marker tests"   Task: "T048 capability tests"
-Then: T057 reliability.ts, T058 pose-mapping.ts, T059 filters.ts, T060 marker-detector.ts, T061 calibration.ts together
+Task: "T044 pose-mapping tests"   Task: "T045 filter tests"   Task: "T046 reliability tests"
+Task: "T047 calibration tests"    Task: "T048 marker tests"   Task: "T049 capability tests"
+Then: T058 reliability.ts, T059 pose-mapping.ts, T060 filters.ts, T061 marker-detector.ts, T062 calibration.ts together
 ```
 
 ### User Story 4
 
 ```text
-Task: "T078 terrain.ts"  Task: "T079 city.ts"  Task: "T080 river-valley.ts"
-Task: "T081 forest.ts"   Task: "T082 sky.ts"   Task: "T083 rings.ts"
-Then: T084 course.ts → T085 world.ts → T086 free-flight.ts
+Task: "T079 terrain.ts"  Task: "T080 city.ts"  Task: "T081 river-valley.ts"
+Task: "T082 forest.ts"   Task: "T083 sky.ts"   Task: "T084 rings.ts"
+Then: T085 course.ts → T086 world.ts → T087 free-flight.ts
 ```
 
 ### Across stories

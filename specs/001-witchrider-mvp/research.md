@@ -79,5 +79,45 @@ Phase 0 decisions for [plan.md](./plan.md). Each entry: Decision / Rationale / A
 
 ## R-12 Hosting
 
-- **Decision**: `vite build` → `dist/`. Document S3 (private bucket) + CloudFront with Origin Access Control, HTTPS redirect, long cache for hashed assets, short cache for `index.html`, `application/wasm` for `.wasm` and `application/octet-stream` for `.task` model files. No infrastructure is provisioned by this project.
-- **Rationale**: `getUserMedia` needs a secure context; WASM streaming compile needs the correct MIME type.
+- **Decision**: Cloudflare Pages, Free plan, project `witchrider`, production branch `main`, deployed by Direct Upload of `vite build` output (`dist/`) with Wrangler. Custom domain `witchrider.thixpin.me`. Headers are set by a `_headers` file copied from `public/` into `dist/`:
+  - `/assets/*` (hashed): `Cache-Control: public, max-age=31536000, immutable`
+  - `/models/*` (unhashed model and WASM): `Cache-Control: public, max-age=86400`
+  - `/*`: `Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self'; frame-ancestors 'none'`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Strict-Transport-Security: max-age=31536000`
+  - `index.html` keeps Pages' default revalidation, so new deploys are picked up at once.
+  - If the pose library needs a looser CSP (for example `'unsafe-eval'`), widen it only as far as the browser test proves necessary and record why here.
+  - Content types: `.wasm` must be served as `application/wasm` (needed for streaming compile). If Pages does not serve `.task` files as `application/octet-stream`, add a `Content-Type` rule for `/models/*.task` in `_headers`. The post-deploy smoke test checks both.
+- **Rationale**: Unlimited static requests and bandwidth on the Free plan, automatic HTTPS certificates, atomic deploys with preview URLs and rollback, and no servers. `getUserMedia` needs a secure context.
+- **Alternatives**: S3 + CloudFront (the source prompt's option; not free beyond the AWS free tier, more setup: bucket, OAC, distribution, ACM certificate); GitHub Pages (no custom response headers, so no CSP or Permissions-Policy); Cloudflare Pages Git integration (builds on Cloudflare's builders, but tests would then run outside GitHub Actions, which the request specifies).
+
+## R-13 CI/CD
+
+- **Decision**: One GitHub Actions workflow, `.github/workflows/ci.yml`:
+  - Triggers: `pull_request` and `push` to `main`; `concurrency` per ref, cancelling older runs; default `permissions: contents: read`.
+  - Job `verify` (ubuntu-latest, Node LTS from `engines`, npm cache, cached Playwright browsers): `npm ci` → `npm run lint` → `npm run typecheck` → `npm test` → `npx playwright install --with-deps chromium` → `npm run test:e2e` → `npm run build` → `node scripts/check-pages-limits.mjs dist` → upload `dist/` as an artifact.
+  - Job `deploy-preview` (needs `verify`, only for pull requests whose head repository is this repository, so secrets never reach fork code): download `dist/`, `npx wrangler pages deploy dist --project-name=witchrider --branch=<head branch>`, then comment the preview URL on the PR.
+  - Job `deploy-production` (needs `verify`, only on push to `main`, GitHub environment `production`): `npx wrangler pages deploy dist --project-name=witchrider --branch=main`, then run `tests/smoke/deployed.spec.ts` against `https://witchrider.thixpin.me`.
+  - Wrangler is a pinned devDependency (in the lockfile) and runs through `npx`; no third-party deploy action is needed. Actions used (`actions/checkout`, `actions/setup-node`, `actions/cache`, `actions/upload-artifact`, `actions/download-artifact`) are pinned to commit SHAs.
+  - Secrets: `CLOUDFLARE_API_TOKEN` (custom token with only *Account → Cloudflare Pages → Edit* on this account) and `CLOUDFLARE_ACCOUNT_ID`, stored as environment secrets of `production` and as repository secrets for previews.
+- **Rationale**: Tests gate every deploy; Direct Upload deploys exactly the artifact that passed tests; least-privilege token; no secrets exposed to forks.
+- **Alternatives**: `cloudflare/wrangler-action` (works, but adds a third-party action when `npx wrangler` with the locked version is enough); separate workflows per stage (more duplication for no gain).
+
+## R-14 Custom domain, DNS and HTTPS
+
+- **Decision** (one-time, by the account owner, documented in `docs/deployment.md`):
+  1. Create the Pages project once: `npx wrangler pages project create witchrider --production-branch=main`.
+  2. Add `witchrider.thixpin.me` under the project's *Custom domains* in the Cloudflare dashboard **before** creating DNS records, so Pages knows the hostname.
+  3. DNS: if `thixpin.me` is a Cloudflare zone, Cloudflare creates the proxied `CNAME witchrider → witchrider.pages.dev` record. If DNS is elsewhere, add `CNAME witchrider → witchrider.pages.dev` at that provider and wait for Pages to verify it.
+  4. HTTPS: Cloudflare issues and renews the certificate automatically. On a Cloudflare zone, turn on *Always Use HTTPS* and set minimum TLS to 1.2; HSTS is sent by `_headers`.
+  5. Optional: redirect `witchrider.pages.dev` to the custom domain with a free Bulk Redirect, so there is one canonical URL.
+- **Rationale**: Domain and DNS setup are rare, account-level actions; keeping them out of CI means the API token needs only Pages edit rights.
+- **Alternatives**: Managing the domain and DNS through the Cloudflare API or Terraform from CI (needs a broader token and adds state to maintain for a one-off task).
+
+## R-15 Cost guard ($0/month)
+
+- **Decision**: Stay on free plans and check limits automatically:
+  - Cloudflare Pages Free plan limits to respect (confirm current values on Cloudflare's Pages limits page during setup and record them in `docs/deployment.md`): at most 20,000 files per deployment, at most 25 MiB per file, a monthly cap on deployments, and 100 custom domains per project. Static requests and bandwidth are not billed.
+  - `scripts/check-pages-limits.mjs` fails CI if `dist/` exceeds the file-count or file-size limit. The pose model and WASM are the largest files and are well under 25 MiB.
+  - Deploy volume: one production deploy per push to `main` plus one preview deploy per same-repo PR push; `concurrency` cancels superseded runs, keeping the monthly count far below the cap.
+  - No Pages Functions, Workers, KV, R2, D1, Web Analytics, Zaraz or paid add-ons. No Cloudflare Web Analytics also keeps constitution I (no telemetry).
+  - GitHub Actions: free for public repositories; for a private repository the workflow is sized for the 2,000 free minutes a month (Chromium only, cached dependencies and browsers, cancelled superseded runs).
+- **Rationale**: Turns "$0/month" into checks that fail early instead of a bill later.

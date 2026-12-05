@@ -148,17 +148,20 @@ A player adjusts graphics, camera, control and audio settings, hears flight feed
 
 ### User Story 8 - Delivery (Priority: P2)
 
-A maintainer builds the game, runs all checks, and deploys it to static HTTPS hosting using the documentation.
+A maintainer pushes a change; automated checks run, and a passing change on `main` is deployed to https://witchrider.thixpin.me on Cloudflare Pages at no hosting cost. Pull requests get a preview deployment.
 
 **Why this priority**: The game must be shippable and verifiable.
 
-**Independent Test**: From a clean clone, run install, all checks and the build; serve `dist/` statically and play.
+**Independent Test**: Open a pull request and confirm checks run and a preview URL is posted; merge it and confirm https://witchrider.thixpin.me serves the new build over HTTPS and passes the post-deploy smoke test.
 
 **Acceptance Scenarios**:
 
 1. **Given** a clean clone, **When** the documented commands run, **Then** install, lint, typecheck, unit tests, browser tests and build all succeed.
-2. **Given** the built output on static HTTPS hosting, **When** the game loads, **Then** it works, including the tracking model, with no requests to other sites.
-3. **Given** the docs, **When** a maintainer reads them, **Then** they find setup, controls, calibration, troubleshooting, browser support, privacy behavior, deployment steps, asset licenses, a manual seated camera checklist, measured performance, and requirement-to-test traceability.
+2. **Given** a push or pull request, **When** CI runs, **Then** install, lint, type check, unit tests, browser tests, the free-tier size check and the build all run, and nothing deploys if any of them fail.
+3. **Given** a pull request from a branch in this repository, **When** checks pass, **Then** a preview is deployed to a Cloudflare Pages preview URL; pull requests from forks are checked but not deployed.
+4. **Given** a push to `main` with passing checks, **When** CI deploys, **Then** https://witchrider.thixpin.me serves the new build with a valid HTTPS certificate, `http://` redirects to `https://`, and the game works, including the tracking model, with no requests to other sites.
+5. **Given** a bad production deploy, **When** the maintainer rolls back to a previous deployment, **Then** the earlier version is served again without a rebuild.
+6. **Given** the docs, **When** a maintainer reads them, **Then** they find setup, controls, calibration, troubleshooting, browser support, privacy behavior, the one-time Cloudflare, DNS and GitHub secrets setup, deployment and rollback steps, free-tier limits, asset licenses, a manual seated camera checklist, measured performance, and requirement-to-test traceability.
 
 ---
 
@@ -187,6 +190,8 @@ In Time Trial, a translucent ghost replays the player's best run.
 - The player calibrates with extreme movements: samples outside the comfortable range are rejected.
 - Mirrored preview: left/right control never flips when the mirror setting changes.
 - Insecure page (not HTTPS or localhost): camera options are disabled and the reason is explained.
+- A deploy fails halfway or CI is down: the previously deployed version stays live; Cloudflare Pages switches deployments atomically.
+- The build grows past a free-tier file limit: CI fails before deploying.
 - The tracking model is slow to load: keyboard play is available while it loads.
 - A race is paused during the countdown or near the finish: paused time is not counted.
 
@@ -201,7 +206,7 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **FR-005**: Race MUST start after a countdown, count each ring once only when it is passed in order, within its radius and in the right direction, show feedback for a missed ring and require it to be passed, and end with a results screen offering restart.
 - **FR-006**: Time Trial MUST use the race course and keep the best valid time across reloads. A valid time means every ring passed in order, paused time excluded, and no debug or tuning overrides used.
 - **FR-007**: Settings MUST include graphics quality, control mode (keyboard or camera), camera device, preview mirror, sensitivity, dead zone, smoothing, cruise speed, chase camera distance, reduced motion, debug panel on/off, and volume/mute, all usable from the keyboard. The system MUST recover from corrupt or unavailable storage without crashing.
-- **FR-008**: The project MUST build to static files for HTTPS hosting, with all assets (including the tracking model) served locally, and MUST include deployment instructions, asset licenses, automated keyboard and browser tests, and a manual seated camera checklist.
+- **FR-008**: The project MUST build to static files served from Cloudflare Pages at https://witchrider.thixpin.me, with all assets (including the tracking model) served from that origin, and MUST include deployment instructions, asset licenses, automated keyboard and browser tests, and a manual seated camera checklist.
 - **FR-009**: Keyboard and camera MUST produce the same normalized control signal: steer and pitch from -1 to 1, throttle from 0 to 1, boost, brake, confidence, timestamp and tracking status. Flight behavior MUST NOT depend on which source is used.
 - **FR-010**: Camera input MUST be stabilized with outlier rejection, smoothing, a dead zone with hysteresis, and clamping. Smoothing, dead zone and sensitivity MUST be adjustable. Stale frames MUST be dropped, not queued.
 - **FR-011**: An optional debug panel MUST show tracked landmarks, marker positions, raw and filtered values, confidence, tracking status, inference rate and time, frame time, and an estimated latency.
@@ -215,6 +220,9 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **FR-019**: The game MUST pause when the page is hidden, and MUST explain and disable camera options when the browser is unsupported or the page is not secure.
 - **FR-020**: The main menu MUST offer Play, Free Flight, Race, Time Trial, Settings, Controls and Calibration. A Controls screen MUST explain keyboard and camera controls, including the seated safety guidance.
 - **FR-021** *(optional)*: Time Trial MAY show a ghost of the best run, recorded from game state only.
+- **FR-023**: Every push and pull request MUST run install, lint, type check, unit tests, browser tests, the build and a free-tier size check in GitHub Actions. Pushes to `main` that pass MUST deploy to production with Wrangler; same-repository pull requests that pass MUST deploy a preview. A post-deploy smoke test MUST check the deployed site.
+- **FR-024**: The production site MUST be served only over HTTPS with a certificate managed by Cloudflare, MUST redirect HTTP to HTTPS, and MUST send security headers that allow the camera only for this site and allow network requests only to this site.
+- **FR-025**: Hosting and CI/CD MUST cost $0 per month: Cloudflare Pages Free plan with no paid add-ons, no Pages Functions or Workers, no Cloudflare Web Analytics, and GitHub Actions within the free allowance. Deployment credentials MUST be stored only as GitHub Actions secrets with the least permissions needed.
 - **FR-022**: The project MUST keep an implementation status document and a requirement-to-test traceability table up to date, and MUST record measured performance (device, browser, quality, average and 95th-percentile frame time, inference time and rate) or mark it as unmeasured.
 
 ### Key Entities
@@ -239,6 +247,9 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **SC-005**: An automated browser test confirms that, after the page loads, playing with camera control makes no network requests and writes nothing to storage except settings and best times.
 - **SC-006**: An automated browser test confirms the camera is turned off within 1 s of leaving the game, switching to keyboard, or hiding the page.
 - **SC-007**: Every menu and setting can be reached and changed with the keyboard alone, as checked by an automated browser test.
+- **SC-008**: Every push to `main` with passing checks is live at https://witchrider.thixpin.me within 10 minutes of the push, and a failing check never deploys.
+- **SC-009**: The post-deploy smoke test confirms a valid HTTPS certificate, an HTTP-to-HTTPS redirect, the security headers, correct content types for the model and WASM files, and a working menu, on every production deploy.
+- **SC-010**: Monthly hosting and CI/CD cost is $0, and the build stays within the Cloudflare Pages Free file-count and file-size limits, as checked in CI.
 
 ## Assumptions
 
@@ -253,4 +264,7 @@ Defaults chosen where the input did not specify (details and alternatives in [re
 - Calibration is not stored; the player recalibrates each session because it is derived from their body.
 - Boost and brake are keyboard only during camera play.
 - All art, models and sounds are original or procedural; any third-party asset (such as the tracking model) is documented with its license.
-- Hosting is documented for S3 + CloudFront; nothing is provisioned automatically.
+- Hosting is Cloudflare Pages (Free plan), project `witchrider`, production branch `main`, custom domain `witchrider.thixpin.me`. This replaces the S3 + CloudFront option in the source prompt to keep hosting at $0.
+- The Cloudflare account, Pages project, custom domain, DNS record and GitHub secrets are set up once by the account owner, following `docs/deployment.md`; the pipeline never creates or changes them.
+- DNS for `thixpin.me` may be on Cloudflare (record created automatically when the domain is added) or at another provider (a `CNAME witchrider → witchrider.pages.dev` is added by hand). Both paths are documented.
+- The GitHub repository is public (unlimited Actions minutes) or, if private, CI stays within the GitHub Free allowance of 2,000 minutes per month.

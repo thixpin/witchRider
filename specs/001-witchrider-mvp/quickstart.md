@@ -45,4 +45,23 @@ npm run test:e2e     # Playwright, mocked camera and pose model
 
 ## Deploy
 
-See `docs/deployment.md` (S3 private origin + CloudFront OAC, HTTPS, cache and MIME rules from [research.md](./research.md) R-12). Nothing is provisioned automatically.
+Production: https://witchrider.thixpin.me on Cloudflare Pages (Free plan). Pipeline and setup: [contracts/deployment.md](./contracts/deployment.md), [research.md](./research.md) R-12–R-15, and `docs/deployment.md`.
+
+- **Normal flow**: open a PR → CI runs every check → preview URL comment (same-repo branches only) → merge → CI deploys to production → smoke test runs against the custom domain.
+- **Manual deploy** (account owner, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment):
+
+  ```bash
+  npm run build && node scripts/check-pages-limits.mjs dist
+  npx wrangler pages deploy dist --project-name=witchrider --branch=main
+  ```
+
+- **Smoke test a deployment**: `BASE_URL=https://witchrider.thixpin.me npm run test:smoke`
+- **Rollback**: Cloudflare dashboard → Pages → `witchrider` → Deployments → pick an earlier production deployment → *Rollback*.
+
+| Scenario | Proves | Where |
+|---|---|---|
+| PR with a failing test does not deploy | FR-023, SC-008 | CI run on a test PR |
+| Deployed site: valid HTTPS, HTTP→HTTPS redirect, CSP/Permissions-Policy/HSTS headers, `application/wasm`, model served, menu loads | FR-024, SC-009 | `tests/smoke/deployed.spec.ts` |
+| `dist/` within Pages Free file-count and file-size limits | FR-025, SC-010 | `scripts/check-pages-limits.mjs` in CI |
+
+The one-time Cloudflare project, custom domain, DNS record and GitHub secrets are set up by the account owner; CI never creates or changes them.
