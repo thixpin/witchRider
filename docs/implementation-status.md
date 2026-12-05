@@ -9,7 +9,8 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 | 1 Setup | T001–T010 | done |
 | 2 Foundational | T011–T025 | done |
 | 3 US1 Keyboard flight | T026–T043 | done |
-| 4 US2 Camera setup | T044–T068 | done (flight still keyboard-controlled until Phase 5) |
+| 4 US2 Camera setup | T044–T068 | done |
+| 5 US3 Tracking loss | T069–T077 | done; camera control drives flight after calibration |
 
 ## Check results
 
@@ -23,6 +24,10 @@ Feature: `specs/001-witchrider-mvp` (tasks T001–T139). Only results that were 
 | 2026-12-05 | Phase 4: `npm test` | 14 files, 84 tests pass |
 | 2026-12-05 | Phase 4: `npm run test:e2e` | 10 tests pass (keyboard-flight, camera-failure ×5, camera-lifecycle ×3, camera-calibration) with fake media and the e2e pose stub |
 | 2026-12-05 | Phase 4: `npm run build` | pass; MediaPipe in a lazy chunk (154 kB); no `__witchrider` or `__poseStubValue` in `dist/` |
+
+| 2026-12-05 | Phase 5: `npm run lint`, `npm run typecheck`, `npm run build` | pass; no test hooks in `dist/` |
+| 2026-12-05 | Phase 5: `npm test` | 17 files, 108 tests pass (incl. tracking-status, stale-samples, loss-no-acceleration) |
+| 2026-12-05 | Phase 5: `npm run test:e2e` | 12 tests pass; camera-flight and camera-calibration repeated 5× each, all pass |
 
 ## Hardware and performance
 
