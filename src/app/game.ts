@@ -20,6 +20,7 @@ import { createCalibrationWizard, type CalibrationWizard } from '../ui/calibrati
 import { createCameraErrorScreen, type CameraErrorScreen } from '../ui/camera-error';
 import { CameraPip, nextPreviewCorner, previewCornerLabel, shouldShowPip } from '../ui/camera-pip';
 import { createConsentScreen } from '../ui/consent-screen';
+import { createControlsScreen } from '../ui/controls-screen';
 import { Countdown } from '../ui/countdown';
 import { SpeedLines } from '../ui/speed-lines';
 import { fovFor, speedLineIntensity } from '../flight/effects';
@@ -141,6 +142,7 @@ export class Game {
       back: () => this.router.show('menu'),
     });
     this.router.register(this.settingsScreen);
+    this.router.register(createControlsScreen(() => this.router.show('menu')));
     this.store.onChange((changed) => this.applySettings(changed));
 
     const loader = e2ePoseLoader() ?? (() => import('../tracking/pose-landmarker').then((m) => m.loadPoseLandmarker()));
@@ -215,6 +217,7 @@ export class Game {
     if (item === 'race') this.begin('race');
     if (item === 'trial') this.begin('trial');
     if (item === 'settings') this.router.show('settings');
+    if (item === 'controls') this.router.show('controls');
     if (item === 'calibration') {
       const camera = browserCapabilities(true).camera;
       if (!camera.available) {

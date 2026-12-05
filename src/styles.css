@@ -102,3 +102,8 @@ button[aria-pressed='true'] { border-color: var(--accent); }
 input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 input[type='radio'], input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent); }
 input[type='range'] { accent-color: var(--accent); }
+.controls-table { border-collapse: collapse; margin: 8px 0 12px; width: 100%; }
+.controls-table caption { text-align: left; color: var(--accent); font-weight: 600; padding-bottom: 4px; }
+.controls-table th { text-align: left; color: var(--muted); font-weight: 600; }
+.controls-table th, .controls-table td { padding: 4px 12px 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.safety { margin: 4px 0 12px; padding-left: 20px; line-height: 1.5; }
