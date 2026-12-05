@@ -26,8 +26,9 @@ const fail = (reason: keyof typeof MESSAGES): CaptureResult => ({ ok: false, rea
 export class CalibrationSession {
   private neutral: PoseMetrics | null = null;
   private readonly ranges: Partial<Record<Exclude<CalibrationStep, 'neutral'>, number>> = {};
+  private readonly markerRanges: Partial<Record<'up' | 'down', number>> = {};
 
-  constructor(private readonly opts: { deadZone: number; pitchSource?: 'wrist' | 'marker' }) {}
+  constructor(private readonly opts: { deadZone: number }) {}
 
   capture(step: CalibrationStep, m: PoseMetrics): CaptureResult {
     if (step === 'neutral') {
@@ -43,7 +44,19 @@ export class CalibrationSession {
     if (d <= 2 * this.opts.deadZone * cap) return fail('too-small');
     if (d > cap + 1e-9) return fail('too-large');
     this.ranges[step] = d;
+    if (step === 'up' || step === 'down') this.captureMarker(step, n, m);
     return { ok: true };
+  }
+
+  /**
+   * Prop markers (FR-012) are optional: a missing, reversed or tiny marker movement only leaves the
+   * profile on wrist pitch, it never rejects the capture (the wrists were already validated above).
+   */
+  private captureMarker(step: 'up' | 'down', n: PoseMetrics, m: PoseMetrics): void {
+    const a = n.markerLift, b = m.markerLift;
+    const d = a == null || b == null ? null : step === 'up' ? b - a : a - b;
+    if (d !== null && d > 2 * this.opts.deadZone * COMFORT.maxLift) this.markerRanges[step] = d;
+    else delete this.markerRanges[step];
   }
 
   get complete(): boolean {
@@ -61,8 +74,14 @@ export class CalibrationSession {
       upRange: r.up,
       downRange: r.down,
       torsoLength: n.torsoLength,
-      pitchSource: this.opts.pitchSource ?? 'wrist',
+      ...this.markerProfile(n),
       createdAt: now,
     };
+  }
+
+  private markerProfile(n: PoseMetrics): Pick<CalibrationProfile, 'pitchSource' | 'marker'> {
+    const { up, down } = this.markerRanges;
+    if (n.markerLift == null || up === undefined || down === undefined) return { pitchSource: 'wrist' };
+    return { pitchSource: 'marker', marker: { neutralLift: n.markerLift, upRange: up, downRange: down } };
   }
 }

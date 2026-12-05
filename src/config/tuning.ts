@@ -31,6 +31,8 @@ export const TRACKING = {
   staleThrottleRampMs: 500,
   staleThrottleFactor: 0.5,
   resumeRampMs: 1000,
+  /** Prop marker pair confidence needed before marker height replaces the wrists (FR-012, R-05). */
+  markerConfidence: 0.5,
 } as const;
 
 export const WORLD = {

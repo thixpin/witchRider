@@ -126,6 +126,11 @@ export function createSettingsScreen(h: SettingsHandlers): SettingsScreen {
       label: 'Camera preview corner',
       options: [['top-left', 'Top left'], ['top-right', 'Top right'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right'], ['off', 'Off']],
     }),
+    radioGroup({
+      key: 'markerColors',
+      label: 'Prop markers (optional)',
+      options: [['off', 'Off'], ['pink-green', 'Pink + green'], ['blue-orange', 'Blue + orange'], ['yellow-purple', 'Yellow + purple']],
+    }),
     slider('sensitivity', 'Sensitivity', 0.5, 2, 0.1, (v) => `${v.toFixed(1)}×`),
     slider('deadZone', 'Dead zone', 0, 0.3, 0.01, pct),
     slider('smoothing', 'Smoothing', 0, 1, 0.05, pct),

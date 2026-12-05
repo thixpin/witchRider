@@ -1,3 +1,4 @@
+import { TRACKING } from '../config/tuning';
 import type { Screen } from '../app/screens';
 import type { TrackingSnapshot } from '../input/webcam-provider';
 import { CalibrationSession, type CalibrationStep } from '../tracking/calibration';
@@ -80,6 +81,8 @@ export function createCalibrationWizard(h: WizardHandlers, debug: DebugView): Ca
   }
   // Done needs the check in both preview modes (FR-002); the badges show the current mode, so say what is left.
   const progress = el('p', { className: 'check-progress', role: 'status', ariaLabel: 'Direction check progress' });
+  // Prop markers (FR-012): shown only when a marker colour pair is chosen in Settings.
+  const markerLine = el('p', { ariaLabel: 'Prop markers', hidden: true });
   const checkSection = el('div', { hidden: true }, el('p', {}, 'Check each direction: lean right and left, then raise and lower your hands. Do it with the preview mirrored and unmirrored.'), checks, progress);
   debug.element.hidden = true;
 
@@ -118,6 +121,15 @@ export function createCalibrationWizard(h: WizardHandlers, debug: DebugView): Ca
       }
       render();
     }
+    const markerText = !s.markers
+      ? ''
+      : s.markers.a && s.markers.b && s.markers.confidence >= TRACKING.markerConfidence
+        ? 'Prop markers: both seen.'
+        : `Prop markers: ${s.markers.a || s.markers.b ? 'only one' : 'none'} seen – pitch uses your hands.`;
+    if (markerLine.textContent !== markerText) {
+      markerLine.textContent = markerText;
+      markerLine.hidden = markerText === '';
+    }
     drawOverlay(overlay, s.pose, h.mirror(), s.reliable);
     if (h.debugVisible()) debug.update(s);
     raf = requestAnimationFrame(frame);
@@ -137,8 +149,9 @@ export function createCalibrationWizard(h: WizardHandlers, debug: DebugView): Ca
     if (next) {
       status.textContent = next[2];
     } else {
-      h.setProfile(session.profile(Date.now()));
-      status.textContent = 'Calibration captured. Now check each direction.';
+      const profile = session.profile(Date.now());
+      h.setProfile(profile);
+      status.textContent = `Calibration captured${profile?.pitchSource === 'marker' ? ' – pitch follows the prop markers while both are seen' : ''}. Now check each direction.`;
     }
     render();
   });
@@ -160,6 +173,7 @@ export function createCalibrationWizard(h: WizardHandlers, debug: DebugView): Ca
     { className: 'panel wide' },
     el('h2', {}, 'Calibration'),
     status,
+    markerLine,
     preview,
     el('div', { className: 'row' }, capture, resume),
     checkSection,

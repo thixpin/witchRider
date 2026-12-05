@@ -1,3 +1,6 @@
+import { TRACKING } from '../config/tuning';
+import type { PoseMetrics } from './types';
+
 export interface ImageLike {
   data: Uint8ClampedArray;
   width: number;
@@ -111,4 +114,21 @@ export function detectMarkers(img: ImageLike, a: MarkerColor, b: MarkerColor): {
   if (!ma || !mb) return { a: ma, b: mb, confidence: 0 };
   const confidence = Math.min(ma.confidence, mb.confidence) * (colorsOverlap(a, b) ? 0.2 : 1);
   return { a: ma, b: mb, confidence };
+}
+
+const preset = (hue: number): MarkerColor => ({ hue, tolerance: 18, minSaturation: 0.45, minValue: 0.35 });
+
+/** Colour pairs offered in Settings (FR-012); hues far apart so the pair never overlaps. */
+export const MARKER_PRESETS = {
+  'pink-green': [preset(330), preset(120)],
+  'blue-orange': [preset(215), preset(28)],
+  'yellow-purple': [preset(55), preset(275)],
+} as const satisfies Record<string, readonly [MarkerColor, MarkerColor]>;
+
+export type MarkerPreset = keyof typeof MARKER_PRESETS;
+
+/** Prop height (mean of both centroids) above the hips in torso lengths, or null unless the pair is confident. */
+export function pairLift(m: PoseMetrics, pair: { a: Marker | null; b: Marker | null; confidence: number } | null): number | null {
+  if (!pair?.a || !pair.b || pair.confidence < TRACKING.markerConfidence) return null;
+  return (m.hipMid.y - (pair.a.y + pair.b.y) / 2) / m.torsoLength;
 }

@@ -27,7 +27,7 @@ Produced by every `InputProvider`; consumed only by the flight simulation. See [
 | Field | Type | Rules |
 |---|---|---|
 | landmarks | shoulders L/R, hips L/R, wrists L/R: `{x, y, visibility}` | normalized image coords, unmirrored |
-| marker | `{x, y, area, confidence}` or null | |
+| markers | `{a, b: {x, y, area, confidence} \| null, confidence}` or null | only when `markerColors` is not `off`; found on a 160×120 copy of the frame (research R-05); never stored |
 | timestamp | number | dropped if older than 300 ms when consumed |
 | reliable | boolean | per [research.md](./research.md) R-04 |
 
@@ -38,7 +38,8 @@ Produced by every `InputProvider`; consumed only by the flight simulation. See [
 | neutralLean, neutralPitch | number | captured from neutral sample |
 | leftRange, rightRange, upRange, downRange | number | each must exceed 2× dead zone and stay under the comfort cap (lean ≤ 20° from neutral; hand travel ≤ 0.6 × torso length, research R-03); otherwise the sample is rejected and re-requested |
 | torsoLength | number | used for normalization and reliability check |
-| pitchSource | `'wrist' \| 'marker'` | |
+| pitchSource | `'wrist' \| 'marker'` | `'marker'` only when both markers were confident in the neutral, up and down captures |
+| marker | `{neutralLift, upRange, downRange}` or absent | marker height (mean of both centroids) above the hips in torso lengths; set with `pitchSource: 'marker'`. In flight a confident marker pair (confidence ≥ `TRACKING.markerConfidence`) uses these ranges, otherwise pitch falls back to the wrist ranges (FR-012) |
 | createdAt | number | |
 
 Not persisted: it is derived from body landmarks (Principle I). Recalibration is required each session.
@@ -113,7 +114,7 @@ State: `countdown → running ⇄ paused → finished`; restart returns to `coun
 
 ## Settings (persisted)
 
-quality, controlMode (`keyboard \| camera`; a saved preference only, it never grants camera consent, and keyboard is active after reload until the player opts in again), cameraDeviceId, mirrorPreview, cameraPreview (flight mini preview corner: `top-left \| top-right \| bottom-left \| bottom-right \| off`, default `bottom-right`, FR-026), sensitivity, deadZone, smoothing, cruisePreset (cruise speed preset: `slow \| normal \| fast`), chaseDistance (near / normal / far), reducedMotion, showDebug, masterVolume, effectsVolume, muted. Each field is range-validated; invalid fields reset to defaults individually.
+quality, controlMode (`keyboard \| camera`; a saved preference only, it never grants camera consent, and keyboard is active after reload until the player opts in again), cameraDeviceId, mirrorPreview, cameraPreview (flight mini preview corner: `top-left \| top-right \| bottom-left \| bottom-right \| off`, default `bottom-right`, FR-026), sensitivity, deadZone, smoothing, markerColors (optional prop markers, FR-012: `off \| pink-green \| blue-orange \| yellow-purple`, default `off`; the colour pair only, never anything seen by the camera), cruisePreset (cruise speed preset: `slow \| normal \| fast`), chaseDistance (near / normal / far), reducedMotion, showDebug, masterVolume, effectsVolume, muted. Each field is range-validated; invalid fields reset to defaults individually.
 
 ## BestTimes (persisted)
 

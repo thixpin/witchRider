@@ -37,6 +37,7 @@ Phase 0 decisions for [plan.md](./plan.md). Each entry: Decision / Rationale / A
 ## R-05 Optional prop markers
 
 - **Decision**: Two user-selected contrasting colors. Downscaled frame → HSV threshold per color → connected-component blob → centroid + area filter (reject < 0.1% or > 10% of frame) → confidence from area stability and color separation. Used for pitch only when confident; otherwise wrists.
+  - Colour pairs are presets (pink/green, blue/orange, yellow/purple) with hues far apart, so `colorsOverlap` never reduces confidence. Marker height = mean y of both centroids, used only when pair confidence ≥ 0.5 (`TRACKING.markerConfidence`), and only with ranges calibrated from markers; wrist pitch keeps its own ranges.
 - **Rationale**: Canvas-only, no dependency; MediaPipe does not detect brooms.
 - **Alternatives**: OpenCV.js (large download, not justified, Principle V).
 

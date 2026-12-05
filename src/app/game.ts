@@ -13,7 +13,7 @@ import { step } from '../flight/step';
 import type { TrackingStatus } from '../input/control-state';
 import type { InputProvider } from '../input/input-provider';
 import { KeyboardProvider } from '../input/keyboard-provider';
-import { WebcamProvider } from '../input/webcam-provider';
+import { WebcamProvider, type TrackingSnapshot } from '../input/webcam-provider';
 import { BestTimes } from '../persistence/best-times';
 import type { Settings } from '../persistence/settings-schema';
 import { SettingsStore } from '../persistence/settings-store';
@@ -207,7 +207,7 @@ export class Game {
         menu: () => this.toMenu(),
       }),
     );
-    const debug = createDebugPanel(() => ({ status: this.webcam.currentStatus, frameMs: this.frameMs, markers: 'off (no marker colors set)' }));
+    const debug = createDebugPanel(() => ({ status: this.webcam.currentStatus, frameMs: this.frameMs, markers: markerText(this.webcam.snapshot().markers) }));
     this.wizard = createCalibrationWizard(
       {
         snapshot: () => this.webcam.snapshot(),
@@ -837,4 +837,11 @@ export class Game {
       ghost: this.ghostPlayback && this.ghostModel ? { visible: this.ghostModel.root.visible, t: this.ghostTime } : null,
     };
   }
+}
+
+/** Debug panel line for the optional prop markers (FR-012). */
+function markerText(m: TrackingSnapshot['markers']): string {
+  if (!m) return 'off (choose marker colours in Settings)';
+  const seen = m.a && m.b ? 'both seen' : m.a || m.b ? 'one seen' : 'none seen';
+  return `${seen} · confidence ${m.confidence.toFixed(2)} · pitch from ${m.used ? 'markers' : 'wrists'}`;
 }

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pose } from '../fixtures/poses';
 import { gumCalls, instrumentCamera, setPose } from '../support/camera';
-import { lowQuality, pageErrors, state } from '../support/game';
+import { lowQuality, pageErrors, state, storedSettings } from '../support/game';
 
 const settle = (page: Page) => page.waitForTimeout(300);
 
@@ -84,5 +84,30 @@ test('consent, calibration with rejection, direction check in both preview modes
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(async () => (await state(page)).camera.status).toBe('tracking');
 
+  expect(pageErrors(page)).toEqual([]);
+});
+
+test('prop markers: the chosen colour pair is saved, and calibration says when pitch falls back to the hands (FR-012)', async ({ page }) => {
+  await instrumentCamera(page);
+  await lowQuality(page);
+  await page.goto('/?test=1&pose=stub');
+  // Without markers chosen the wizard shows no marker line.
+  await page.getByRole('button', { name: 'Calibration' }).click();
+  await page.getByRole('button', { name: 'Turn on camera' }).click();
+  await setPose(page, pose());
+  await expect(page.getByRole('button', { name: 'Capture neutral pose' })).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByLabel('Prop markers', { exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).click();
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const markers = page.getByRole('region', { name: 'Settings' }).getByRole('radiogroup', { name: 'Prop markers (optional)' });
+  await expect(markers.getByRole('radio', { name: 'Off' })).toBeChecked();
+  await markers.getByRole('radio', { name: 'Blue + orange' }).check();
+  await expect.poll(async () => (await storedSettings(page))?.markerColors).toBe('blue-orange');
+  await page.keyboard.press('Escape');
+
+  // The fake camera shows a test pattern with no markers: pitch must use the hands.
+  await page.getByRole('button', { name: 'Calibration' }).click();
+  await expect(page.getByLabel('Prop markers', { exact: true })).toHaveText(/none seen – pitch uses your hands/, { timeout: 30_000 });
   expect(pageErrors(page)).toEqual([]);
 });

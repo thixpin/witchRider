@@ -2,7 +2,9 @@ import { AxisFilter } from '../tracking/filters';
 import { InferenceLoop, type FrameSource } from '../tracking/inference-loop';
 import { LossEffects } from '../tracking/loss-effects';
 import type { PoseDetector, PoseDetectorLoader } from '../tracking/pose-landmarker';
+import { MARKER_PRESETS, detectMarkers, pairLift } from '../tracking/marker-detector';
 import { mapPose, poseMetrics } from '../tracking/pose-mapping';
+import type { MarkerColors } from '../persistence/settings-schema';
 import { isReliable } from '../tracking/reliability';
 import { TrackingStatusMachine, freshSample } from '../tracking/tracking-status';
 import type { CalibrationProfile, PoseLandmarks, PoseMetrics } from '../tracking/types';
@@ -15,6 +17,8 @@ export interface WebcamTuning {
   deadZone: number;
   smoothing: number;
   cameraDeviceId: string;
+  /** Optional prop markers (FR-012); off when absent. */
+  markerColors?: MarkerColors;
 }
 
 /** Latest tracking values for the calibration wizard and the debug panel. Memory only. */
@@ -28,6 +32,8 @@ export interface TrackingSnapshot {
   inferenceHz: number;
   inferenceMs: number;
   latencyMs: number;
+  /** Prop marker pair in the latest frame; null when markers are off. */
+  markers: { a: boolean; b: boolean; confidence: number; used: boolean } | null;
 }
 
 const emptySnapshot = (): TrackingSnapshot => ({
@@ -40,6 +46,7 @@ const emptySnapshot = (): TrackingSnapshot => ({
   inferenceHz: 0,
   inferenceMs: 0,
   latencyMs: 0,
+  markers: null,
 });
 
 /**
@@ -63,6 +70,8 @@ export class WebcamProvider implements InputProvider {
   private readonly pitch: AxisFilter;
   private resultTimes: number[] = [];
   private lastVideoTime = -1;
+  private markerFrame: CanvasRenderingContext2D | null = null;
+  private markers: ReturnType<typeof detectMarkers> | null = null;
   error: InputError | null = null;
 
   constructor(
@@ -119,6 +128,7 @@ export class WebcamProvider implements InputProvider {
         next: () => {
           if (video.readyState < 2 || video.currentTime === this.lastVideoTime) return null;
           this.lastVideoTime = video.currentTime;
+          this.markers = this.findMarkers(video);
           return { frame: video, timeMs: performance.now() };
         },
       };
@@ -194,7 +204,8 @@ export class WebcamProvider implements InputProvider {
     this.resultTimes = this.resultTimes.filter((t) => now - t < 1000);
     this.resultTimes.push(now);
     const reliable = isReliable(pose, this.profile?.torsoLength ?? null);
-    const metrics = pose ? poseMetrics(pose) : null;
+    const body = pose ? poseMetrics(pose) : null;
+    const metrics = body && this.markers ? { ...body, markerLift: pairLift(body, this.markers) } : body;
     const confidence = pose
       ? (pose.leftShoulder.visibility + pose.rightShoulder.visibility + pose.leftHip.visibility + pose.rightHip.visibility) / 4
       : 0;
@@ -218,7 +229,33 @@ export class WebcamProvider implements InputProvider {
       inferenceMs,
       // Stored as the capture time; snapshot() turns it into an age.
       latencyMs: frameTime,
+      markers: this.markers && {
+        a: this.markers.a !== null,
+        b: this.markers.b !== null,
+        confidence: this.markers.confidence,
+        used: metrics?.markerLift != null && this.profile?.marker !== undefined,
+      },
     };
+  }
+
+  /**
+   * Looks for the prop marker pair on a 160×120 copy of the frame (research R-05), only when markers
+   * are on. The copy lives in this canvas in memory and is overwritten every frame (constitution I).
+   */
+  private findMarkers(video: HTMLVideoElement): ReturnType<typeof detectMarkers> | null {
+    const choice = this.tuning.markerColors ?? 'off';
+    if (choice === 'off') return null;
+    if (!this.markerFrame) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 120;
+      this.markerFrame = canvas.getContext('2d', { willReadFrequently: true });
+      if (!this.markerFrame) return null;
+    }
+    const ctx = this.markerFrame;
+    ctx.drawImage(video, 0, 0, 160, 120);
+    const [a, b] = MARKER_PRESETS[choice];
+    return detectMarkers(ctx.getImageData(0, 0, 160, 120), a, b);
   }
 
   private fail(error: InputError): void {
@@ -238,6 +275,8 @@ export class WebcamProvider implements InputProvider {
     this.resultTimes = [];
     this.lastVideoTime = -1;
     this.lastFrameTime = 0;
+    this.markers = null;
+    this.markerFrame?.clearRect(0, 0, 160, 120);
     this.steer.reset();
     this.pitch.reset();
   }

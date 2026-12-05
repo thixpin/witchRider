@@ -59,7 +59,7 @@ Both providers produce the same `ControlState` (see [contracts/input-provider.md
 3. `tracking/filters.ts` smooths each axis (outlier gate, One Euro filter, dead zone).
 4. `tracking/tracking-status.ts` is a time-driven state machine: `inactive → calibrating → tracking ⇄ stale → lost → resumable → tracking` (plus `error`). `tracking/loss-effects.ts` applies its effect on control. See [contracts/tracking-status.md](../specs/001-witchrider-mvp/contracts/tracking-status.md) and [calibration.md](calibration.md).
 
-`tracking/marker-detector.ts` (colour-blob detection for an optional prop marker) exists and is unit-tested but is not yet wired into the webcam provider (task T140).
+`tracking/marker-detector.ts` finds the optional prop marker pair (FR-012) by colour. When a pair is chosen in Settings, `input/webcam-provider.ts` copies each new frame to a 160×120 in-memory canvas, detects both markers and adds the prop height to the body metrics; `pose-mapping.ts` uses it with the marker ranges from calibration while the pair is confident, and the wrists otherwise.
 
 ## Flight simulation and loop
 

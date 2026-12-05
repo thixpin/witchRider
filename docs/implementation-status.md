@@ -85,8 +85,7 @@ The e2e browser uses software rendering (SwiftShader) and draws the city at 3–
 ## Known limitations
 
 - Graphics quality changes fog, draw distance and pixel ratio live; tree density and antialiasing apply after a reload.
-- Prop markers (FR-012) are detected but not wired (T140); pitch uses the wrists.
+- Prop markers (FR-012) are wired (T140): Settings colour pair, marker ranges in calibration, wrist fallback. Automated tests cannot show coloured markers (fake camera test pattern), so marker detection on a real camera is unverified.
 - Main bundle is ~579 kB (Three.js); Vite warns about chunk size. Not yet optimised.
 - Real MediaPipe model loading is covered by `tests/e2e/camera-model.spec.ts` (fake camera, headless Chromium): model and WASM load with HTTP 200 from this origin, `.wasm` is `application/wasm`, inference runs, no console errors. Pose accuracy with a real camera and person: unverified.
 - Inference runs on the main thread; the optional worker (R-02) is deferred, its benefit unmeasured.
-- Prop marker detection exists (`src/tracking/marker-detector.ts`) but is not wired (T140); pitch uses wrists (FR-012 fallback).

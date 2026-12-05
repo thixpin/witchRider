@@ -32,7 +32,13 @@ A **Show debug panel** button shows live tracking values (landmarks, raw and fil
 
 ## Markers
 
-`src/tracking/marker-detector.ts` can find a coloured blob (for example tape on the prop) and is unit-tested, but it is **not wired into play yet** (task T140). There are no marker colour settings and no marker step in the wizard; the debug panel shows `off (no marker colors set)`. Pitch currently comes from the height of your **wrists** above your hips.
+Markers are optional. Without them, pitch comes from the height of your **wrists** above your hips.
+
+1. Put two patches of coloured tape or card (each about the size of a palm) on the prop, one near each hand: pink and green, blue and orange, or yellow and purple. Matte colours work best; avoid clothes or a background in the same colours.
+2. In **Settings → Prop markers**, choose the same pair.
+3. In the calibration wizard, the line under the instructions says whether both markers are seen. Keep them visible while you capture neutral, hands up and hands down.
+
+If both markers were seen in those three captures, the profile also stores marker ranges, and in flight the prop's height (the average of both markers) drives pitch whenever both are confidently visible. As soon as one is hidden, pitch falls back to your wrists with the wrist ranges, so nothing jumps. If a marker was missing during calibration, the session simply uses the wrists. The marker check looks at a small 160×120 copy of each camera frame in memory; nothing is stored.
 
 ## When tracking is lost
 

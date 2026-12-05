@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectMarker, detectMarkers, type ImageLike, type MarkerColor } from '../../src/tracking/marker-detector';
+import { MARKER_PRESETS, colorsOverlap, detectMarker, detectMarkers, pairLift, type ImageLike, type MarkerColor } from '../../src/tracking/marker-detector';
+import { TRACKING } from '../../src/config/tuning';
 
 const W = 160, H = 120;
 
@@ -70,5 +71,20 @@ describe('detectMarkers', () => {
 
   it('reports zero confidence when a marker is missing', () => {
     expect(detectMarkers(image([{ x: 40, y: 30, size: 10, rgb: [230, 30, 230] }]), MAGENTA, CYAN).confidence).toBe(0);
+  });
+});
+
+describe('marker presets and pair height (FR-012)', () => {
+  it('offers colour pairs that never overlap', () => {
+    for (const [name, [a, b]] of Object.entries(MARKER_PRESETS)) expect(colorsOverlap(a, b), name).toBe(false);
+  });
+
+  it('gives the mean height of both markers above the hips, only when the pair is confident', () => {
+    const metrics = { lean: 0, lift: 0.3, torsoLength: 0.25, hipMid: { x: 0.5, y: 0.8 } };
+    const at = (y: number) => ({ x: 0.5, y, area: 0.01, confidence: 0.9 });
+    expect(pairLift(metrics, { a: at(0.6), b: at(0.7), confidence: 0.9 })).toBeCloseTo((0.8 - 0.65) / 0.25, 6);
+    expect(pairLift(metrics, { a: at(0.6), b: at(0.7), confidence: TRACKING.markerConfidence - 0.01 })).toBeNull();
+    expect(pairLift(metrics, { a: at(0.6), b: null, confidence: 0 })).toBeNull();
+    expect(pairLift(metrics, null)).toBeNull();
   });
 });
