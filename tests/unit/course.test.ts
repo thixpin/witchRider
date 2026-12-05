@@ -36,14 +36,27 @@ describe('Yangon race course (FR-029, FR-037)', () => {
     }
   });
 
-  it('spawns above the central area, clear of obstacles, facing the first ring', () => {
+  it("starts in People's Park, 12 m up, facing Shwedagon with a clear takeoff line and the first ring ahead (FR-041)", () => {
     const s = w.course.spawn;
-    expect(Math.hypot(s.position.x, s.position.z)).toBeLessThan(manifest.chunkSize);
-    expect(collision.sweep(s.position, s.position, 2).hit).toBe(false);
-    const first = rings[0]!;
+    const inside = (o: [number, number][], x: number, z: number): boolean => {
+      let r = false;
+      for (let i = 0, j = o.length - 1; i < o.length; j = i++) if (o[i]![1] > z !== o[j]![1] > z && x < ((o[j]![0] - o[i]![0]) * (z - o[i]![1])) / (o[j]![1] - o[i]![1]) + o[i]![0]) r = !r;
+      return r;
+    };
+    expect(manifest.park.name).toBe("People's Park");
+    expect(inside(manifest.park.outline, s.position.x, s.position.z)).toBe(true);
+    expect(s.position.y).toBe(manifest.groundY + 12);
+    const shwe = chunks.flatMap((c) => c.landmarks).find((l) => l.name.includes('Shwedagon'))!;
     const facing = { x: -Math.sin(s.yaw), z: -Math.cos(s.yaw) };
-    const to = { x: first.center.x - s.position.x, z: first.center.z - s.position.z };
-    expect((facing.x * to.x + facing.z * to.z) / Math.hypot(to.x, to.z)).toBeGreaterThan(0.95);
+    const to = { x: shwe.x - s.position.x, z: shwe.z - s.position.z };
+    const d = Math.hypot(to.x, to.z);
+    expect((facing.x * to.x + facing.z * to.z) / d).toBeGreaterThan(0.999);
+    // No collider within 6 m of the first 150 m of the takeoff line.
+    const end = { x: s.position.x + facing.x * 150, y: s.position.y, z: s.position.z + facing.z * 150 };
+    expect(collision.sweep(s.position, end, 6).hit).toBe(false);
+    const first = rings[0]!;
+    const toRing = { x: first.center.x - s.position.x, z: first.center.z - s.position.z };
+    expect((facing.x * toRing.x + facing.z * toRing.z) / Math.hypot(toRing.x, toRing.z)).toBeGreaterThan(Math.cos((25 * Math.PI) / 180));
   });
 
   it('keeps consecutive rings within a comfortable flying distance', () => {

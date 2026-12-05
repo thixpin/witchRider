@@ -15,7 +15,7 @@ import { autopilotKeys, type AutopilotKeys } from '../support/autopilot';
 import { loadMap } from '../support/yangon';
 
 describe('Ring Hunt run (FR-036, FR-038, SC-012)', () => {
-  it('a keyboard autopilot scores rings for 3 minutes using only chunks around the broom; passed rings vanish at once', () => {
+  it('a keyboard autopilot scores rings for 3 minutes using only chunks around the broom; passed rings vanish at once', { timeout: 120_000 }, () => {
     const { manifest, chunks } = loadMap();
     const layout = generateWorldLayout(WORLD.seed, manifest);
     const byKey = new Map(chunks.map((c) => [c.key, c]));

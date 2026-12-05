@@ -70,6 +70,49 @@ describe('Yangon ring spots, gems and course clearance (FR-036 – FR-038, FR-04
     }
   });
 
+  it('keeps trees, lamps and signboards 3 m from every ring span and gem, and off the course and takeoff line (FR-044)', () => {
+    const segDist = (px: number, pz: number, ax: number, az: number, bx: number, bz: number): number => {
+      const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2));
+      return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+    };
+    const spots = chunks.flatMap((c) => c.rings);
+    const gems = chunks.flatMap((c) => c.gems);
+    const course = courseFromManifest(manifest);
+    const route = [course.spawn.position, ...course.rings.map((r) => r.center)];
+    const items = [
+      ...chunks.flatMap((c) => c.trees).map((t) => ({ x: t.x, z: t.z, r: t.radius, what: 'tree' })),
+      ...chunks.flatMap((c) => c.lamps).map((l) => ({ x: l.x, z: l.z, r: 0.2, what: 'lamp' })),
+    ];
+    expect(items.filter((i) => i.what === 'tree').length).toBeGreaterThan(2000);
+    expect(items.filter((i) => i.what === 'lamp').length).toBeGreaterThan(2000);
+    for (const it of items) {
+      for (const s of spots) {
+        if (Math.abs(s.x - it.x) > 30 || Math.abs(s.z - it.z) > 30) continue;
+        const nx = -s.dz, nz = s.dx;
+        const d = segDist(it.x, it.z, s.x - nx * s.r, s.z - nz * s.r, s.x + nx * s.r, s.z + nz * s.r) - it.r;
+        if (d < RING_MARGIN) expect.fail(`${it.what} at ${it.x},${it.z} is ${d.toFixed(2)} m from ring spot ${s.x},${s.z}`);
+      }
+      for (const gm of gems) if (Math.hypot(gm.x - it.x, gm.z - it.z) - it.r < RING_MARGIN) expect.fail(`${it.what} near gem ${gm.id}`);
+      for (let i = 1; i < route.length; i++) {
+        const d = segDist(it.x, it.z, route[i - 1]!.x, route[i - 1]!.z, route[i]!.x, route[i]!.z) - it.r;
+        if (d < PATH_MARGIN) expect.fail(`${it.what} at ${it.x},${it.z} is ${d.toFixed(2)} m from course leg ${i}`);
+      }
+    }
+    // Signboards sit flush on facades: within 0.2 m of their building's footprint.
+    const allBuildings = chunks.flatMap((c) => c.buildings);
+    for (const c of chunks)
+      for (const sg of c.signs) {
+        const near = allBuildings.some((b) => {
+          if (Math.abs(b.x - sg.x) > 200 || Math.abs(b.z - sg.z) > 200) return false;
+          const dx = sg.x - b.x, dz = sg.z - b.z, cs = Math.cos(b.angle), sn = Math.sin(b.angle);
+          const u = Math.abs(dx * cs + dz * sn) - b.hx, v = Math.abs(-dx * sn + dz * cs) - b.hz;
+          return Math.max(u, v) <= 0.2 && Math.min(u, v) <= 0;
+        });
+        if (!near) expect.fail(`sign at ${sg.x},${sg.z} is not on a facade in chunk ${c.key}`);
+      }
+  });
+
   it('draws and collides landmarks inside their footprints, with the named landmarks present (FR-040)', () => {
     const landmarks = chunks.flatMap((c) => c.landmarks);
     for (const name of ['Shwedagon Pagoda', 'Sule Pagoda', 'Holy Trinity Cathedral', 'Yangon Central Railway Station', 'Sakura Tower']) {

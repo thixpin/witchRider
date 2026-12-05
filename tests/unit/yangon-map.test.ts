@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { readdirSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { keyAt } from '../../src/world/map-streamer';
+import { nearestStreet, townshipAt } from '../../src/world/yangon-map';
 import { MAP_DIR, loadMap } from '../support/yangon';
 
 const { manifest, chunks, raw } = loadMap();
@@ -43,6 +44,37 @@ describe('baked Yangon map (FR-031)', () => {
     }
     // Heights vary (FR-039): not one flat skyline.
     expect(new Set(buildings.map((b) => Math.round(b.height / 3))).size).toBeGreaterThan(8);
+  });
+
+  it('classifies buildings into archetypes with taller blocks downtown and towers only from tagged heights (FR-042)', () => {
+    const buildings = chunks.flatMap((c) => c.buildings);
+    const count = (a: number): number => buildings.filter((b) => b.archetype === a).length;
+    for (let a = 0; a < 6; a++) expect(count(a), `archetype ${a}`).toBeGreaterThan(10);
+    for (const b of buildings.filter((x) => x.archetype === 3)) expect(b.height).toBeGreaterThanOrEqual(35);
+    const median = (xs: number[]): number => [...xs].sort((p, q) => p - q)[Math.floor(xs.length / 2)]!;
+    const downtown = manifest.townships.filter((t) => ['Kyauktada', 'Pabedan', 'Latha'].includes(t.name));
+    expect(downtown).toHaveLength(3);
+    const inTownship = (b: { x: number; z: number }): boolean => downtown.some((t) => townshipAt({ townships: [t] }, b.x, b.z) !== null);
+    // Houses are low (1–2 floors unless OSM tags say otherwise).
+    expect(median(buildings.filter((x) => x.archetype === 1).map((b) => b.height))).toBeLessThanOrEqual(8);
+    const shophouses = buildings.filter((b) => b.archetype === 0);
+    expect(median(shophouses.filter(inTownship).map((b) => b.height))).toBeGreaterThan(median(shophouses.filter((b) => !inTownship(b)).map((b) => b.height)));
+  });
+
+  it('carries the nine township outlines, street names and People\'s Park (FR-041, FR-046)', () => {
+    expect(manifest.townships.map((t) => t.name).sort()).toEqual(['Ahlone', 'Bahan', 'Dagon', 'Kyauktada', 'Latha', 'Mingala Taungnyunt', 'Pabedan', 'Sanchaung', 'Tamwe']);
+    for (const t of manifest.townships) expect(t.nameMy.length).toBeGreaterThan(0);
+    const sule = chunks.flatMap((c) => c.landmarks).find((l) => l.name.startsWith('Sule'))!;
+    expect(townshipAt(manifest, sule.x, sule.z)?.name).toBe('Kyauktada');
+    const named = chunks.flatMap((c) => c.streets).filter((s) => s.name !== null);
+    expect(named.length).toBeGreaterThan(5000);
+    expect(nearestStreet(chunks, sule.x, sule.z, 80)).not.toBeNull();
+    expect(manifest.park.outline.length).toBeGreaterThan(4);
+  });
+
+  it('stays within the ~2 MB map budget (SC-013)', () => {
+    const total = manifest.chunks.reduce((n, e) => n + e.bytes, 0) + statSync(`${MAP_DIR}/manifest.json`).size;
+    expect(total).toBeLessThanOrEqual(2.1 * 1024 * 1024);
   });
 
   it('is oriented east = +X, north = -Z: Sule Pagoda lies south-east of Shwedagon Pagoda', () => {
