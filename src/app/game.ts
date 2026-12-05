@@ -12,9 +12,11 @@ import type { TrackingStatus } from '../input/control-state';
 import type { InputProvider } from '../input/input-provider';
 import { KeyboardProvider } from '../input/keyboard-provider';
 import { WebcamProvider } from '../input/webcam-provider';
-import { DEFAULT_SETTINGS, type Settings } from '../persistence/settings-schema';
+import { DEFAULT_SETTINGS, validateSettings, type Settings } from '../persistence/settings-schema';
+import { STORAGE_KEYS, VersionedStorage, browserStorage, type StorageNotice } from '../persistence/storage';
 import { createCalibrationWizard, type CalibrationWizard } from '../ui/calibration-wizard';
 import { createCameraErrorScreen, type CameraErrorScreen } from '../ui/camera-error';
+import { CameraPip, nextPreviewCorner, previewCornerLabel, shouldShowPip } from '../ui/camera-pip';
 import { createConsentScreen } from '../ui/consent-screen';
 import { createDebugPanel } from '../ui/debug-panel';
 import { announce } from '../ui/a11y';
@@ -38,7 +40,10 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** Owns the loop and wires input → simulation → rendering → UI. */
 export class Game {
-  private readonly settings: Settings = { ...DEFAULT_SETTINGS };
+  private storageNotice = '';
+  private readonly storage = new VersionedStorage(browserStorage, (n) => this.onStorageNotice(n));
+  private readonly settings: Settings = this.storage.load(STORAGE_KEYS.settings, (d) => validateSettings(d).settings, { ...DEFAULT_SETTINGS });
+  private readonly pip = new CameraPip();
   private readonly renderer: Renderer;
   private readonly scene = new THREE.Scene();
   private readonly chase = new ChaseCamera();
@@ -78,14 +83,20 @@ export class Game {
     this.chase.setDistance(this.settings.chaseDistance);
     this.chase.reducedMotion = this.settings.reducedMotion;
 
-    overlay.append(this.hud.element);
+    overlay.append(this.hud.element, this.pip.element);
     this.router = new ScreenRouter(overlay);
     this.menu = createMainMenu((item) => this.onMenu(item));
     this.pauseMenu = createPauseMenu({
       resume: () => this.resume(),
       restart: () => this.restart(),
       menu: () => this.toMenu(),
+      previewNext: () => {
+        this.settings.cameraPreview = nextPreviewCorner(this.settings.cameraPreview);
+        this.storage.save(STORAGE_KEYS.settings, this.settings);
+        this.pauseMenu.setPreviewOption(previewCornerLabel(this.settings.cameraPreview));
+      },
     });
+    if (this.storageNotice) this.menu.setNote(this.storageNotice);
     this.router.register(this.menu);
     this.router.register(this.pauseMenu);
 
@@ -196,7 +207,28 @@ export class Game {
     return this.settings.controlMode === 'camera' && this.control.consented && this.webcam.calibration !== null;
   }
 
+  private onStorageNotice(n: StorageNotice): void {
+    this.storageNotice =
+      n.kind === 'corrupt'
+        ? 'Saved settings could not be read and were reset to defaults.'
+        : 'Settings and best times cannot be saved in this browser; they last until you close the page.';
+    announce(this.storageNotice);
+  }
+
+  /** Mini camera preview: shown only during camera flight with a live stream; detached otherwise (FR-026). */
+  private syncPip(): void {
+    const stream = this.webcam.camera.liveStream;
+    const show = shouldShowPip({
+      flying: this.mode !== null,
+      cameraControl: this.provider === this.webcam,
+      streamActive: stream !== null,
+      corner: this.settings.cameraPreview,
+    });
+    this.pip.update(show ? stream : null, this.settings.cameraPreview, this.settings.mirrorPreview);
+  }
+
   private onTrackingStatus(status: TrackingStatus): void {
+    this.syncPip();
     if (status === 'error' && this.webcam.error) {
       // Pause first so the broom never flies on while the error is shown.
       if (this.mode) this.paused = true;
@@ -228,6 +260,8 @@ export class Game {
     this.settings.controlMode = 'keyboard';
     this.control.useKeyboard();
     this.provider = this.keyboard;
+    this.syncPip();
+    this.pauseMenu.setPreviewOption(null);
     this.pauseMenu.setMessage('Switched to keyboard. Select Resume to continue.');
     this.pauseMenu.setResumeEnabled(true);
     this.router.show('pause');
@@ -257,6 +291,7 @@ export class Game {
     this.paused = true;
     this.pauseMenu.setMessage(message);
     this.pauseMenu.setResumeEnabled(true);
+    this.pauseMenu.setPreviewOption(this.provider === this.webcam ? previewCornerLabel(this.settings.cameraPreview) : null);
     this.router.show('pause');
   }
 
@@ -286,6 +321,7 @@ export class Game {
     this.prev = this.curr = null;
     this.keyboard.stop();
     this.control.useKeyboard();
+    this.syncPip();
     this.hud.show(false);
     this.router.show('menu');
   }
@@ -321,6 +357,7 @@ export class Game {
 
   private draw(alpha: number, frameDt: number): void {
     this.frameMs = frameDt * 1000;
+    this.syncPip();
     const { prev, curr } = this;
     if (prev && curr) {
       const a = this.paused ? 1 : alpha;

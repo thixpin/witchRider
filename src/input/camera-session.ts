@@ -34,6 +34,11 @@ export class CameraSession {
     return this.stream !== null;
   }
 
+  /** The live in-memory stream, or null when the camera is off. */
+  get liveStream(): MediaStream | null {
+    return this.stream;
+  }
+
   /** Starts the camera; rejects with an InputError. */
   async start(deviceId = ''): Promise<HTMLVideoElement> {
     if (this.stream) return this.video;

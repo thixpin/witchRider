@@ -24,7 +24,7 @@ describe('cameraPreview setting', () => {
 
 describe('corner selection', () => {
   it('cycles through all five options and wraps', () => {
-    let c = PREVIEW_CORNERS[0];
+    let c = PREVIEW_CORNERS[0]!;
     const seen = [c];
     for (let i = 0; i < 5; i++) seen.push((c = nextPreviewCorner(c)));
     expect(new Set(seen.slice(0, 5)).size).toBe(5);
