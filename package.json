@@ -8,6 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "postinstall": "node scripts/copy-mediapipe-assets.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
