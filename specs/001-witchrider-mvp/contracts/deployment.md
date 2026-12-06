@@ -6,16 +6,18 @@ Hosting: Cloudflare Pages, Free plan, project `witchrider`, production branch `m
 
 | Job | Runs when | Needs | Does | Secrets |
 |---|---|---|---|---|
-| `verify` | every `pull_request` to `main`; every push to `main` | none | `npm ci` → lint → typecheck → unit tests → Playwright Chromium install → e2e → build → `scripts/check-pages-limits.mjs dist` → upload `dist` artifact | none |
+| `checks` | every `pull_request` to `main`; every push to `main` | none | `npm ci` → lint → typecheck → unit tests → build → `scripts/check-pages-limits.mjs dist` → upload `dist` artifact | none |
+| `e2e` (3 shards) | same as `checks`, in parallel | none | `npm ci` → Playwright Chromium install → `npm run test:e2e -- --shard=<n>/3` | none |
+| `verify` | same as `checks` | `checks`, `e2e` (runs always) | fails unless `checks` and every `e2e` shard succeeded; this is the required status check | none |
 | `deploy-preview` | `pull_request` whose head repository is this repository | `verify` | download `dist` → `npx wrangler pages deploy dist --project-name=witchrider --branch=<head branch>` → comment preview URL on the PR | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
 | `deploy-production` | push to `main` | `verify` | download `dist` → `npx wrangler pages deploy dist --project-name=witchrider --branch=main` → `BASE_URL=https://witchrider.thixpin.me npm run test:smoke` | same, from GitHub environment `production` |
 
 ## Guarantees
 
-1. Nothing deploys unless `verify` passed for the same commit, and the deployed files are exactly the `dist` artifact that `verify` built and tested.
+1. Nothing deploys unless `verify` passed for the same commit (so lint, typecheck, unit, e2e and the Pages-limit check all passed), and the deployed files are exactly the `dist` artifact that `checks` built.
 2. Pull requests from forks run `verify` only; they never receive secrets or deploy.
 3. Workflow permissions default to `contents: read`; the preview job additionally gets `pull-requests: write` to comment. All actions are pinned to commit SHAs. Wrangler comes from the lockfile.
-4. `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }` for verify and previews; production deploys use group `deploy-production` without cancelling a deploy already in progress.
+4. `concurrency` groups keyed on `github.ref` with `cancel-in-progress: true` for checks, each e2e shard and previews; production deploys use group `deploy-production` without cancelling a deploy already in progress.
 5. A failed or cancelled deploy leaves the previous deployment live (Pages switches deployments atomically). Rollback is done from the Pages dashboard without a rebuild.
 6. The pipeline never creates or changes the Pages project, custom domain, DNS records or account settings. Those are one-time owner actions in `docs/deployment.md`.
 

@@ -6,7 +6,9 @@ WitchRider is a static site on **Cloudflare Pages (Free plan)**: project `witchr
 
 | Job | When | What |
 |---|---|---|
-| `verify` | pull requests to `main` and pushes to `main` | `npm ci` → lint → typecheck → unit → e2e → build → `scripts/check-pages-limits.mjs dist` → upload `dist` |
+| `checks` | pull requests to `main` and pushes to `main` | `npm ci` → lint → typecheck → unit → build → `scripts/check-pages-limits.mjs dist` → upload `dist` |
+| `e2e` | same, 3 parallel shards | Playwright e2e, one shard per runner (software WebGL is too slow for several pages on one runner) |
+| `verify` | same | gate: passes only when `checks` and all `e2e` shards passed; the required status check |
 | `deploy-preview` | pull requests from this repository | deploys `dist` to `https://<branch>.witchrider.pages.dev` and comments the URL on the PR |
 | `deploy-production` | push to `main` (environment `production`) | deploys `dist` to production, then `npm run test:smoke` against https://witchrider.thixpin.me |
 
