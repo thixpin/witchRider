@@ -27,7 +27,7 @@ Produced by every `InputProvider`; consumed only by the flight simulation. See [
 | Field | Type | Rules |
 |---|---|---|
 | landmarks | shoulders L/R, hips L/R, wrists L/R: `{x, y, visibility}` | normalized image coords, unmirrored |
-| marker | `{x, y, area, confidence}` or null | |
+| markers | `{a, b: {x, y, area, confidence} \| null, confidence}` or null | only when `markerColors` is not `off`; found on a 160×120 copy of the frame (research R-05); never stored |
 | timestamp | number | dropped if older than 300 ms when consumed |
 | reliable | boolean | per [research.md](./research.md) R-04 |
 
@@ -38,7 +38,8 @@ Produced by every `InputProvider`; consumed only by the flight simulation. See [
 | neutralLean, neutralPitch | number | captured from neutral sample |
 | leftRange, rightRange, upRange, downRange | number | each must exceed 2× dead zone and stay under the comfort cap (lean ≤ 20° from neutral; hand travel ≤ 0.6 × torso length, research R-03); otherwise the sample is rejected and re-requested |
 | torsoLength | number | used for normalization and reliability check |
-| pitchSource | `'wrist' \| 'marker'` | |
+| pitchSource | `'wrist' \| 'marker'` | `'marker'` only when both markers were confident in the neutral, up and down captures |
+| marker | `{neutralLift, upRange, downRange}` or absent | marker height (mean of both centroids) above the hips in torso lengths; set with `pitchSource: 'marker'`. In flight a confident marker pair (confidence ≥ `TRACKING.markerConfidence`) uses these ranges, otherwise pitch falls back to the wrist ranges (FR-012) |
 | createdAt | number | |
 
 Not persisted: it is derived from body landmarks (Principle I). Recalibration is required each session.
@@ -63,6 +64,40 @@ Not persisted: it is derived from body landmarks (Principle I). Recalibration is
 | Collider | `heightfield \| box \| cylinder` + transform | |
 | Ring | index, center Vec3, normal Vec3, radius | indices contiguous from 0 |
 | Course | id, seed, rings[], spawn transform | rings reachable within bounds; validated by test |
+| Collider (added) | `obb`: centre x/z, half-extents hx/hz, angle, y0..y1 | building boxes; drawn box = collision box (FR-035) |
+
+## Yangon map (FR-031 – FR-035, FR-038)
+
+| Entity | Fields | Rules |
+|---|---|---|
+| MapManifest | version, source (`© OpenStreetMap contributors`, ODbL), osmDate, origin {lat, lon}, chunkSize (m), bounds {minX, minZ, maxX, maxZ}, chunks[] | fetched with revalidation every load; `version` is part of the course id |
+| ChunkEntry | key `"i,j"`, file, sha256 (hex of the file bytes), bytes | key = floor(x / chunkSize), floor(z / chunkSize) |
+| MapChunk | key, buildings[], streets[], water[], ringSpots[], gemSpots[] | arrays sorted; numbers rounded to 0.1 m so rebakes are byte-stable |
+| MapBuilding | x, z, hx, hz, angle, height, facade (0–4), roof (0 flat, 1 hipped, 2 dome), colour (0xRRGGBB or −1), archetype (0 shophouse, 1 house, 2 mid-rise, 3 tower, 4 civic, 5 religious) | hx, hz ≥ 1; 3 ≤ height ≤ 250; assigned to the chunk holding its centre; landmarks are excluded |
+| MapLandmark | id (OSM), name, kind (`stupa \| church \| mosque \| station \| colonial \| tower \| hall`), x, z, hx, hz, angle, height | from `scripts/yangon-landmarks.json`; drawn and collided by kind |
+| MapStreet | polyline [x, z][], kind (major, minor, alley) | used for ring and gem spots, guidance and drawing |
+| MapWater | polygon [x, z][] | drawn at ground level; not solid |
+| RingSpot | x, z, dirX, dirZ (along the street), clearWidth | ring spawned there fits within clearWidth (R-18) |
+| GemSpot | x, y, z | ≥ 3 m from colliders, 3–10 m above ground (R-19) |
+| BuildingTier (derived) | x, z, hx, hz, angle, y1 | `buildingTiers(b)`, pure: podium plus setback tiers for mid-rise and tower, all from ground level, nested inside the footprint; both meshes and colliders use it (FR-042) |
+| MapTree | x, z, height, crown radius | OSM `natural=tree` plus rows along major roads; collider = trunk and crown cylinders; ≥ 3 m from ring spots, gems, course and takeoff line (FR-044) |
+| MapProp | kind (0 lamp, 1 signboard), x, z, angle, size | on sidewalks; decorative, no collider; same clearances as trees |
+| MapStreet (names) | + name index into the chunk's `names[]` (−1 none) | English name, else Myanmar (FR-046) |
+| Township | name, nameMy, outline [x, z][] (simplified) | in the manifest; HUD shows the township containing the broom |
+| Spawn | People's Park point, y = ground + 12, yaw facing Shwedagon | takeoff line clear by 6 m for 150 m (FR-041) |
+| Vehicle / Pedestrian (memory) | street segment, lane offset, distance along, speed, colour | deterministic per chunk from its key; scenery only, no collisions (FR-045) |
+| ChunkState (memory) | key, status (`missing \| loading \| ready \| failed`), colliders, meshes | ready only when colliders are registered |
+
+## RingHunt (FR-036, FR-038)
+
+| Field | Type | Rules |
+|---|---|---|
+| phase | `countdown \| running \| paused \| finished` | as RaceState |
+| remainingMs | number | starts at 180 000; counts down in running only |
+| active, next | HuntRing (Ring + narrow: boolean + points) | `active` removed on pass; `next` promoted; a new `next` drawn from the seeded PRNG |
+| score | number | +100 per ring, +250 narrow-gap ring, +500 per gem |
+| ringsPassed, narrowPassed | number | |
+| gems | Set of gem ids collected | memory only, cleared on restart |
 
 ## RaceState
 
@@ -79,7 +114,7 @@ State: `countdown → running ⇄ paused → finished`; restart returns to `coun
 
 ## Settings (persisted)
 
-quality, controlMode (`keyboard \| camera`; a saved preference only, it never grants camera consent, and keyboard is active after reload until the player opts in again), cameraDeviceId, mirrorPreview, cameraPreview (flight mini preview corner: `top-left \| top-right \| bottom-left \| bottom-right \| off`, default `bottom-right`, FR-026), sensitivity, deadZone, smoothing, cruisePreset (cruise speed preset: `slow \| normal \| fast`), chaseDistance (near / normal / far), reducedMotion, showDebug, masterVolume, effectsVolume, muted. Each field is range-validated; invalid fields reset to defaults individually.
+quality, controlMode (`keyboard \| camera`; a saved preference only, it never grants camera consent, and keyboard is active after reload until the player opts in again), cameraDeviceId, mirrorPreview, cameraPreview (flight mini preview corner: `top-left \| top-right \| bottom-left \| bottom-right \| off`, default `bottom-right`, FR-026), sensitivity, deadZone, smoothing, markerColors (optional prop markers, FR-012: `off \| pink-green \| blue-orange \| yellow-purple`, default `off`; the colour pair only, never anything seen by the camera), cruisePreset (cruise speed preset: `slow \| normal \| fast`), chaseDistance (near / normal / far), reducedMotion, showDebug, masterVolume, effectsVolume, muted. Each field is range-validated; invalid fields reset to defaults individually.
 
 ## BestTimes (persisted)
 

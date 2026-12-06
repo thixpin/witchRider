@@ -57,3 +57,8 @@ export function resolveMotion(prev: FlightState, next: FlightState, world: Colli
     recentHits,
   };
 }
+
+/** True when `next` was placed at its respawn point during this step (the motion was a teleport, not flight). */
+export function respawned(prev: FlightState, next: FlightState): boolean {
+  return next.invulnerableUntil > prev.invulnerableUntil;
+}

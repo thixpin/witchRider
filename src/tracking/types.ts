@@ -24,6 +24,8 @@ export interface PoseMetrics {
   torsoLength: number;
   /** Hip midpoint (for marker lift). */
   hipMid: { x: number; y: number };
+  /** Prop marker height above the hips in torso lengths, when a confident marker pair was seen (FR-012). */
+  markerLift?: number | null;
 }
 
 /** Per-session calibration; memory only, never stored (constitution I). */
@@ -36,5 +38,7 @@ export interface CalibrationProfile {
   downRange: number;
   torsoLength: number;
   pitchSource: 'wrist' | 'marker';
+  /** Marker-height pitch ranges; present only with pitchSource 'marker'. Wrist ranges stay for the fallback. */
+  marker?: { neutralLift: number; upRange: number; downRange: number };
   createdAt: number;
 }

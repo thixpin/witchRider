@@ -26,7 +26,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 export function arrowNavigation(container: HTMLElement): void {
   container.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const items = [...container.querySelectorAll<HTMLElement>('button:not(:disabled), input, select')];
+    const items = [...container.querySelectorAll<HTMLElement>('button:not(:disabled), input, select')].filter((e) => !e.closest('[hidden]'));
     const i = items.indexOf(document.activeElement as HTMLElement);
     if (i < 0 || items.length === 0) return;
     e.preventDefault();

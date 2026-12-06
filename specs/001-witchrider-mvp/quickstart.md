@@ -17,6 +17,18 @@ npm run build        # outputs dist/
 npm run preview      # serve dist/ locally
 ```
 
+## Rebake the Yangon map (maintainers only)
+
+The map in `public/maps/yangon/` is committed; the game never contacts OpenStreetMap.
+
+```bash
+node scripts/bake-yangon-map.mjs --offline   # rebake from the cached download in .cache/osm/ (byte-identical output)
+node scripts/bake-yangon-map.mjs --refresh   # download a new Overpass snapshot first (new OSM date, new hashes)
+node scripts/bake-yangon-map.mjs --measure   # print street widths and height statistics only
+```
+
+After a refresh, update the snapshot date in `docs/licenses.md` and run `npm test`.
+
 ## Automated validation (SC-003)
 
 ```bash
@@ -34,15 +46,20 @@ npm run test:e2e     # Playwright, mocked camera and pose model
 | Permission denied / no camera / model load failure leave keyboard playable | SC-002, FR-002 | `tests/e2e/camera-failure.spec.ts` |
 | Saved camera mode + reload → keyboard active, no camera request until fresh consent; Settings uses the same consent gate | FR-002, FR-018 | `tests/e2e/settings.spec.ts` |
 | Camera tracks stopped on exit, switch to keyboard, tab hidden | SC-006, FR-018 | `tests/e2e/camera-lifecycle.spec.ts` |
-| No network requests after load; only allow-listed storage keys | SC-005, FR-018 | `tests/e2e/privacy.spec.ts` ([contract](./contracts/storage.md)) |
+| After load, a camera session requests only same-origin map chunks; only allow-listed storage keys, no camera-derived fields | SC-005, FR-018 | `tests/e2e/privacy.spec.ts` ([contract](./contracts/storage.md)) |
 | Same seed → identical world hash | FR-004 | `tests/unit/world-seed.test.ts` |
 | Best time survives reload; corrupt/unavailable storage recovers | FR-006, FR-007 | `tests/e2e/persistence.spec.ts` |
 | All menus and settings reachable by keyboard only | SC-007, FR-007, FR-020 | `tests/e2e/keyboard-a11y.spec.ts` |
+| Second load with an unchanged map fetches only the manifest; changed hashes refetch only changed chunks | SC-011, FR-034 | `tests/e2e/map-cache.spec.ts`, `tests/unit/map-cache.test.ts` |
+| Ring Hunt: rings vanish when passed, score, narrow-gap bonus, gems; autopilot passes ≥ 5 rings | SC-012, FR-036–FR-038 | `tests/e2e/ring-hunt.spec.ts`, `tests/integration/hunt-run.test.ts` |
+| Time Trial ghost replays the stored best run from flight state only | FR-021 | `tests/unit/ghost.test.ts`, `tests/e2e/time-trial-keyboard.spec.ts` |
+| Prop marker pair drives pitch with its own ranges and falls back to wrists | FR-012 | `tests/unit/calibration.test.ts`, `tests/unit/pose-mapping.test.ts`, `tests/e2e/camera-calibration.spec.ts` |
+| HUD text size, contrast and no overlap with the camera preview at 1280×720 and 1920×1080 | FR-016 | `tests/e2e/hud-readability.spec.ts` |
 
 ## Manual / hardware validation (recorded separately)
 
 - `docs/manual-camera-checklist.md`: lighting, seated framing, marker occlusion, comfortable range, left/right correctness in mirrored and unmirrored preview, loss and recovery, perceived latency, camera light off after exit. Mark each check **unverified** if no webcam was available.
-- `docs/performance.md`: device, browser, quality preset, average and p95 frame time, inference ms and Hz, measured with the debug panel. Write **unmeasured** where hardware was unavailable (SC-004).
+- `docs/performance.md`: device, browser, quality preset, average and p95 frame time, draw calls, inference ms and Hz (frame numbers from the e2e build's state hook, inference from the debug panel; see that file). Write **unmeasured** where hardware was unavailable (SC-004).
 
 ## Deploy
 

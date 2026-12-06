@@ -72,3 +72,41 @@ describe('CalibrationSession', () => {
     expect(s.capture('down', m(0, 0.6))).toMatchObject({ ok: false, reason: 'wrong-direction' });
   });
 });
+
+describe('CalibrationSession with prop markers (FR-012)', () => {
+  const mk = (leanDeg: number, lift: number, marker: number | null) => ({ ...m(leanDeg, lift), markerLift: marker });
+
+  function run(markers: { neutral: number | null; up: number | null; down: number | null }) {
+    const s = new CalibrationSession({ deadZone: 0.08 });
+    s.capture('neutral', mk(0, 0.3, markers.neutral));
+    s.capture('right', mk(10, 0.3, markers.neutral));
+    s.capture('left', mk(-8, 0.3, markers.neutral));
+    s.capture('up', mk(0, 0.6, markers.up));
+    s.capture('down', mk(0, 0.1, markers.down));
+    return s.profile(1)!;
+  }
+
+  it('adds marker ranges and pitchSource marker when both markers were seen in neutral, up and down', () => {
+    const p = run({ neutral: 0.5, up: 0.9, down: 0.3 });
+    expect(p.pitchSource).toBe('marker');
+    expect(p.marker!.neutralLift).toBeCloseTo(0.5);
+    expect(p.marker!.upRange).toBeCloseTo(0.4);
+    expect(p.marker!.downRange).toBeCloseTo(0.2);
+    // Wrist ranges are kept for the fallback.
+    expect(p.upRange).toBeCloseTo(0.3);
+    expect(p.downRange).toBeCloseTo(0.2);
+  });
+
+  it('stays on wrists when a marker was missing in any pitch capture', () => {
+    for (const markers of [{ neutral: null, up: 0.9, down: 0.3 }, { neutral: 0.5, up: null, down: 0.3 }, { neutral: 0.5, up: 0.9, down: null }]) {
+      const p = run(markers);
+      expect(p.pitchSource).toBe('wrist');
+      expect(p.marker).toBeUndefined();
+    }
+  });
+
+  it('stays on wrists when the marker moved the wrong way or barely at all', () => {
+    expect(run({ neutral: 0.5, up: 0.4, down: 0.3 }).marker).toBeUndefined();
+    expect(run({ neutral: 0.5, up: 0.51, down: 0.3 }).marker).toBeUndefined();
+  });
+});

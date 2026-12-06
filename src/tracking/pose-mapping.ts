@@ -30,14 +30,16 @@ export function markerLift(m: PoseMetrics, markerY: number): number {
 
 /**
  * Raw (unfiltered) steer and pitch from calibrated ranges. Steer +1 = the player's full right lean.
- * A confident marker height replaces the wrist height when given (FR-012).
+ * A confident marker height replaces the wrist height when calibration had markers (FR-012); each
+ * height source uses its own calibrated ranges, so falling back to the wrists never mixes the two.
  */
-export function mapPose(m: PoseMetrics, profile: CalibrationProfile, opts: { markerLift?: number | null } = {}): { steer: number; pitch: number } {
+export function mapPose(m: PoseMetrics, profile: CalibrationProfile): { steer: number; pitch: number } {
   const dLean = m.lean - profile.neutralLean;
   const steer = dLean / (dLean >= 0 ? profile.rightRange : profile.leftRange);
-  const lift = opts.markerLift ?? m.lift;
-  const dLift = lift - profile.neutralLift;
-  const pitch = dLift / (dLift >= 0 ? profile.upRange : profile.downRange);
+  const useMarker = profile.marker !== undefined && m.markerLift !== undefined && m.markerLift !== null;
+  const ranges = useMarker ? profile.marker! : { neutralLift: profile.neutralLift, upRange: profile.upRange, downRange: profile.downRange };
+  const dLift = (useMarker ? m.markerLift! : m.lift) - ranges.neutralLift;
+  const pitch = dLift / (dLift >= 0 ? ranges.upRange : ranges.downRange);
   return { steer: Number.isFinite(steer) ? steer : 0, pitch: Number.isFinite(pitch) ? pitch : 0 };
 }
 

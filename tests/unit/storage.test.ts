@@ -71,3 +71,12 @@ describe('VersionedStorage', () => {
     s.save('witchrider:camera', {});
   });
 });
+
+describe('marker colour setting (FR-012)', () => {
+  it('defaults to off and accepts only the preset pairs', async () => {
+    const { DEFAULT_SETTINGS, validateSettings } = await import('../../src/persistence/settings-schema');
+    expect(DEFAULT_SETTINGS.markerColors).toBe('off');
+    expect(validateSettings({ markerColors: 'blue-orange' }).settings.markerColors).toBe('blue-orange');
+    expect(validateSettings({ markerColors: 'red-red' }).invalidFields).toContain('markerColors');
+  });
+});

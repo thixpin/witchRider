@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hold, openGame, pageErrors, state } from '../support/game';
+import { holdSim, openGame, pageErrors, state } from '../support/game';
 
 test('Free Flight: keyboard only, guided rings, no timer, Esc pauses and Enter resumes', async ({ page }) => {
   await openGame(page);
@@ -16,9 +16,9 @@ test('Free Flight: keyboard only, guided rings, no timer, Esc pauses and Enter r
   await expect(hud).not.toContainText(/time/i);
 
   const before = s.flight!;
-  await hold(page, 'KeyA', 700);
+  await holdSim(page, 'KeyA', 0.7);
   expect((await state(page)).flight!.yaw).toBeGreaterThan(before.yaw + 0.1);
-  await hold(page, 'KeyW', 900);
+  await holdSim(page, 'KeyW', 0.9);
   expect((await state(page)).flight!.position.y).toBeGreaterThan(before.position.y);
 
   await page.keyboard.press('Escape');

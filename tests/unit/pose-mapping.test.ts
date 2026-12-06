@@ -45,9 +45,20 @@ describe('mapPose', () => {
     expect(mapPose(poseMetrics(HANDS_DOWN), profile).pitch).toBeCloseTo(-1, 6);
   });
 
-  it('uses a marker height instead of the wrists when given one', () => {
-    const lifted = mapPose(poseMetrics(NEUTRAL), profile, { markerLift: 0.6 });
-    expect(lifted.pitch).toBeCloseTo(1, 6);
+  it('uses a confident marker height with the marker ranges from calibration (FR-012)', () => {
+    const withMarker: CalibrationProfile = { ...profile, pitchSource: 'marker', marker: { neutralLift: 0.5, upRange: 0.4, downRange: 0.2 } };
+    expect(mapPose({ ...poseMetrics(NEUTRAL), markerLift: 0.9 }, withMarker).pitch).toBeCloseTo(1, 6);
+    expect(mapPose({ ...poseMetrics(NEUTRAL), markerLift: 0.4 }, withMarker).pitch).toBeCloseTo(-0.5, 6);
+  });
+
+  it('falls back to the wrists, with the wrist ranges, when no confident marker is seen', () => {
+    const withMarker: CalibrationProfile = { ...profile, pitchSource: 'marker', marker: { neutralLift: 0.5, upRange: 0.4, downRange: 0.2 } };
+    expect(mapPose({ ...poseMetrics(HANDS_UP), markerLift: null }, withMarker).pitch).toBeCloseTo(1, 6);
+    expect(mapPose(poseMetrics(HANDS_UP), withMarker).pitch).toBeCloseTo(1, 6);
+  });
+
+  it('ignores a marker height when calibration had no markers', () => {
+    expect(mapPose({ ...poseMetrics(NEUTRAL), markerLift: 0.9 }, profile).pitch).toBeCloseTo(0, 6);
   });
 
   it('works in unmirrored coordinates: mirroring the input would flip the sign', () => {

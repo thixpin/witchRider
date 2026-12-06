@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WORLD } from '../config/tuning';
 
-export const RIVER = { baseX: 650, amplitude: 140, wavelength: 420, waterY: 2, halfWidth: 75 } as const;
+export const RIVER = { baseX: 5000, amplitude: 140, wavelength: 420, waterY: 2, halfWidth: 75 } as const;
 
 /** Centre line of the river (x at a given z); the valley follows it north–south across the map. */
 export function riverX(z: number, phase: number): number {

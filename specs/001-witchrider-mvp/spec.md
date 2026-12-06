@@ -12,6 +12,12 @@
 
 ### Session 2026-12-05
 
+- Q: Where does the Yangon map go in the world? → A: The world grows to about 9 × 9 km (12 × 12 km once the map was measured, R-17) with the real-scale Yangon map at the centre replacing the procedural city; mapped water stays water; procedural forest, river valley and mountains fill the outskirts.
+- Q: How do vanishing rings and score fit the existing modes? → A: A new timed Ring Hunt mode (3 minutes, rings spawn ahead in streets, narrow-gap bonus); Race and Time Trial keep their fixed ordered course, and passed rings vanish in every mode.
+- Q: How is the OpenStreetMap data obtained? → A: A maintainer script queries Overpass once and writes compact chunk files to `public/maps/`, committed with ODbL attribution; the game never contacts OpenStreetMap.
+- Q: May the map be cached in the browser? → A: Yes. The public map chunks are kept in Cache Storage and checked by hash; the cache holds no player data, so "only settings and best times" still holds for player data.
+- Q: Where does every flight start? → A: In People's Park (ပြည်သူ့ရင်ပြင်), low over the lawn, facing Shwedagon Pagoda, with a clear takeoff line; the race course and the first Ring Hunt rings start along that heading (FR-041).
+- Q: May the game count visitors with its own `/api/ping` endpoint? → A: Not built. It needs a Cloudflare Function or Worker with storage, which the constitution's $0/no-Functions and no-telemetry rules forbid, and Cloudflare project changes that need the maintainer; visitor numbers stay in the Cloudflare dashboard (`docs/deployment.md`). Revisit only by amending the constitution first.
 - Q: What is the default control method? → A: Keyboard. Camera control is opt-in. Consent applies only to the current page session.
 - Q: How does camera control handle throttle and pitch? → A: Throttle is an automatic cruise speed (no throttle gesture). Pitch comes from wrist height, or from optional colored prop markers when they are tracked confidently. Steering comes from small torso leans.
 - Q: Can the game resume by itself after tracking loss? → A: No. Resuming always needs a deliberate player action.
@@ -91,7 +97,7 @@ A player explores a world with a city, a river valley, a forest and mountains, f
 
 1. **Given** a fixed world seed, **When** the world is generated twice, **Then** the scenery is identical.
 2. **Given** Free Flight, **When** the player flies, **Then** no timer is shown and rings are visible as an optional guided route.
-3. **Given** the spawn point, **When** the player follows the guided route, **Then** it passes through the city, river valley, forest and mountains.
+3. **Given** the spawn point, **When** the player follows the guided route, **Then** it weaves through Yangon streets (FR-037), and the forest, river valley and mountains are reachable by flying beyond the map's edges (amended with US10).
 
 ---
 
@@ -181,6 +187,26 @@ In Time Trial, a translucent ghost replays the player's best run.
 
 ---
 
+### User Story 10 - Yangon city ring hunt (Priority: P2)
+
+A player flies low and fast through a city built from real Yangon street and building data (nine inner townships), hunting rings that appear across streets and alleys, earning more for rings in narrow gaps between buildings, and finding secret gems tucked between buildings. The map streams in around the player and is kept in the browser so later visits load quickly.
+
+**Why this priority**: It turns the city into the main playground and gives a score-based reason to fly through tight streets.
+
+**Independent Test**: With map chunks read from disk, generate rings and gems for a fixed seed and check clearance and scoring; in the browser, play Ring Hunt with the autopilot, check that passed rings and collected gems vanish and the score and gem count rise, then reload and check that unchanged map chunks are not downloaded again.
+
+**Acceptance Scenarios**:
+
+1. **Given** any mode, **When** flight starts, **Then** the broom starts above the central chunk of the Yangon map, and chunks ahead of the broom load in the background without freezing play.
+2. **Given** the broom approaches a chunk that has not loaded yet, **When** that chunk is still missing, **Then** the flight holds in place with a "Loading map" notice and continues by itself once it has loaded; speed never increases because of it.
+3. **Given** Ring Hunt, **When** the broom passes the active ring, **Then** that ring disappears at once, points are added, and a new ring appears further along the streets.
+4. **Given** a ring in a narrow gap between buildings, **When** it is shown and passed, **Then** it looks different from normal rings, the HUD marks it as a narrow-gap ring, and it awards bonus points.
+5. **Given** a secret gem, **When** the broom flies through it, **Then** it disappears at once with a sparkle and a sound, bonus points are added and the HUD gem count goes up.
+6. **Given** a second visit with no map changes, **When** the game loads, **Then** only the small map manifest is downloaded and every chunk comes from the browser cache; **Given** one changed chunk, **Then** only that chunk is downloaded and stored again.
+7. **Given** Race or Time Trial, **When** a ring is passed, **Then** it disappears at once.
+
+---
+
 ### Edge Cases
 
 - Camera permission is revoked or the device is unplugged mid-flight: tracking goes straight to the error status, the game pauses, and keyboard is offered.
@@ -196,15 +222,19 @@ In Time Trial, a translucent ghost replays the player's best run.
 - The build grows past a free-tier file limit: CI fails before deploying.
 - The tracking model is slow to load: keyboard play is available while it loads.
 - A race is paused during the countdown or near the finish: paused time is not counted.
+- The browser has no Cache Storage or no Web Crypto (private mode, old browser): map chunks are fetched every visit and play continues.
+- A cached or downloaded chunk does not match its manifest hash: it is discarded and fetched again; it is never stored.
+- The map manifest cannot be loaded (offline after a cached visit): the cached manifest and chunks are used; with no cache, the menu explains that the map could not be loaded and offers Retry.
+- The player flies off the map into the outskirts: no buildings load there; the procedural forest and mountains remain.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: Players MUST be able to fly with the keyboard: A/D steer, W/S pitch, Shift boost, Space brake, Esc pause, Enter confirm or resume. Flight MUST stay inside the world's horizontal and altitude limits, with a warning and a gentle turn back near the edge.
+- **FR-001**: Players MUST be able to fly with the keyboard: A/D or ←/→ steer, W/S or ↑/↓ pitch, Q/E (or −/=) lower or raise the cruise speed in 5 m/s steps between the minimum speed and the Fast preset for the current flight (starting at the Settings preset, also during camera play, never above the target while tracking is degraded), Shift boost, Space brake, Esc pause, Enter confirm or resume. Flight MUST stay inside the world's horizontal and altitude limits, with a warning and a gentle turn back near the edge.
 - **FR-002**: The system MUST offer opt-in camera control with explicit consent, a framing check for shoulders and hips, neutral plus four seated calibration samples (left, right, up, down), rejection of poor samples, and a left/right and climb/dive check in mirrored and unmirrored preview. Camera activation MUST require explicit consent held only in memory for the current page session. Restoring a saved camera preference MUST leave keyboard active until the player opts in, and Settings MUST use the same activation gate. Camera frames MUST be processed on the device at up to 30 Hz. On any camera, permission, browser or model failure, keyboard play MUST be offered.
 - **FR-003**: After 300 ms without reliable camera input, the system MUST return steering and pitch to neutral and reduce speed. After 1.5 s it MUST pause. Recovery MUST only make resuming available; play continues only on a deliberate player action, and speed builds up gradually.
-- **FR-004**: The system MUST generate a repeatable world from a seed, with a city, river valley, forest and mountains, a scenic spawn point, visible rings and a guided route. Free Flight MUST have no timer.
+- **FR-004**: The system MUST generate a repeatable world from a seed, with a city (the baked Yangon map, FR-031), river valley, forest and mountains, a scenic spawn point, visible rings and a guided route. Free Flight MUST have no timer.
 - **FR-005**: Race MUST start after a countdown, count each ring once only when it is passed in order, within its radius and in the right direction, show feedback for a missed ring and require it to be passed, and end with a results screen offering restart.
 - **FR-006**: Time Trial MUST use the race course and keep the best valid time across reloads. A valid time means every ring passed in order, paused time excluded, and no debug or tuning overrides used.
 - **FR-007**: Settings MUST include graphics quality, control mode (keyboard or camera), camera device, preview mirror, camera preview corner (FR-026), sensitivity, dead zone, smoothing, cruise speed preset (Slow, Normal, Fast), chase camera distance, reduced motion, debug panel on/off, and volume/mute, all usable from the keyboard. The system MUST recover from corrupt or unavailable storage without crashing.
@@ -227,6 +257,26 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **FR-025**: Hosting and CI/CD MUST cost $0 per month: Cloudflare Pages Free plan with no paid add-ons, no Pages Functions or Workers, no Cloudflare Web Analytics, and GitHub Actions within the free allowance. Deployment credentials MUST be stored only as GitHub Actions secrets with the least permissions needed.
 - **FR-022**: The project MUST keep an implementation status document and a requirement-to-test traceability table up to date, and MUST record measured performance (device, browser, quality, average and 95th-percentile frame time, inference time and rate) or mark it as unmeasured.
 - **FR-026**: During camera-controlled flight the system MUST offer a mini camera preview (picture-in-picture) in a selectable corner: top-left, top-right, bottom-left, bottom-right, or off (default bottom-right). It MUST follow the preview mirror setting, show frames only from the in-memory camera stream (never stored or uploaded), and be removed as soon as the camera or the flight stops. The corner is a persisted setting.
+- **FR-027**: The rider MUST read as a detailed, original broom flyer: leaning forward, both hands gripping the broom shaft, legs straddling it; a pointed hat whose tip bends back with a worn, uneven finish; a soot/charcoal-black cloak with a ragged, uneven hem made of layered strips that billow and flutter more with speed, banking and wind; and a traditional broom tail of individual bristles bound to the shaft that sway in the airflow. Rider and broom bank and roll into turns, the chase camera keeps rider, cloak, broom and hat in view with its existing clearance rules, and the rider adds at most 4 draw calls. The design MUST be original (no characters, logos or likenesses from existing works).
+- **FR-028**: Flight MUST feel fast: cruise speeds Slow 35, Normal 50 and Fast 65 m/s, boost 90 m/s, with a speed-based field of view that starts widening from slow cruise (still within FR-015 limits), speed lines, a wind sound that rises with speed, and camera shake (shake and speed lines off with reduced motion). Weak or lost tracking MUST never raise speed (FR-009 – FR-011 unchanged).
+- **FR-029**: Course rings MUST sit low, weaving between buildings and trees: each ring's lowest point is 3–12 m above the ground below it when a clear spot exists near its waypoint, every ring keeps at least 3 m from any obstacle, and the straight path between consecutive rings keeps at least 4 m from any obstacle.
+- **FR-030**: The site MUST show an original favicon served from its own origin.
+- **FR-031**: The city MUST be a static offline map derived from OpenStreetMap for nine inner Yangon townships (Kyauktada, Pabedan, Latha, Ahlone, Bahan, Dagon, Sanchaung, Mingalar Taung Nyunt, Tamwe), baked by a maintainer script into square spatial chunks plus a manifest listing each chunk's SHA-256 content hash. Buildings are oriented boxes fitted to their footprints, with height from `height`, else `building:levels`, else a deterministic estimate (research R-17). Streets and water areas are included. The map is placed with east = +X and north = −Z and is never fetched from a third party. `© OpenStreetMap contributors` MUST appear in `docs/licenses.md` (ODbL 1.0) and in the game.
+- **FR-032**: The world MUST be 12 km × 12 km (the baked map is 7.9 × 6.7 km, research R-17) with the Yangon map at its centre on flat city ground; mapped water is shown as water and is not solid; procedural forest, river valley and mountains fill the outskirts (FR-004). Every mode MUST start above the map's central chunk.
+- **FR-033**: Map chunks MUST stream: the chunks around the broom load first, chunks ahead along its heading are prefetched in the background, and chunks far behind are removed and their GPU resources released. The simulation MUST NOT advance the broom into a chunk whose colliders are not loaded; it holds in place with a "Loading map" notice instead, and holding never increases speed.
+- **FR-034**: Loaded chunks MUST be kept in browser Cache Storage. On each load the manifest is revalidated; a cached chunk whose stored hash matches the manifest is used without a network request; a new or changed chunk is fetched, its bytes are checked against the manifest hash before it is stored, and chunks no longer listed are deleted. Without Cache Storage or Web Crypto, chunks are fetched without caching. Only same-origin map files are requested.
+- **FR-035**: Buildings MUST be drawn with instanced meshes (one draw call per chunk and material), and each building's collision box MUST be the same oriented box that is drawn.
+- **FR-036**: A Ring Hunt mode MUST run for 3 minutes after the countdown (paused time excluded). One ring is active at a time, with the next one previewed. Each ring is placed across a street, low (its lowest point 3–12 m above the ground), sized to the street (research R-18), at least 3 m from any collider, and 120–450 m ahead of the broom along the streets, chosen with a seeded random generator only from chunks that are loaded. A passed ring vanishes immediately and scores 100 points; a ring whose clear width across the street is narrow (R-18) is drawn in a distinct color, labelled "Narrow gap" in the HUD, and scores 250. A ring left more than 600 m behind is replaced. The results screen shows score, rings, narrow-gap rings and gems.
+- **FR-037**: In every mode a passed ring MUST disappear immediately. The Race and Time Trial course MUST run through Yangon streets with low rings that meet FR-029, and its course id MUST include the map version so best times from an older map are not compared.
+- **FR-038**: Secret gems MUST be placed at fixed, tucked-away spots of the map (narrow alleys and gaps between buildings, research R-19), at least 3 m from any collider and 3–10 m above the ground. Flying within 4 m of a gem collects it: it vanishes at once with a sparkle and a chime, scores 500 points in Ring Hunt, and raises the HUD gem count ("Gems n/N") in Free Flight and Ring Hunt. Gem progress is kept in memory for the current run only.
+- **FR-039**: City buildings MUST look varied and close to the real city: heights from OSM `height` or `building:levels`, else an estimate (R-17); each building gets a facade style (shophouse, colonial, modern glass, residential block, plain) and a roof (flat, hipped, dome) from its OSM tags, with a deterministic fallback (R-21); facades show floors and windows from procedural textures drawn in the browser. Instancing (FR-035) and smooth frame rates MUST be kept.
+- **FR-041**: Every flight MUST start in People's Park (the baked park outline), 12 m above the ground, heading straight at Shwedagon Pagoda, with no collider within 6 m of the first 150 m of that line. Chunks along that heading MUST be requested first, and the race course's first ring and Ring Hunt's first rings MUST lie ahead along it (R-22).
+- **FR-042**: Buildings MUST be classified into archetypes — shophouse row, house, mid-rise block, tower, civic/colonial, religious — from OSM tags, footprint shape and size, and location (denser and taller downtown in Kyauktada, Pabedan and Latha); untagged heights MUST come from the archetype's typical floor range (R-21). Towers and mid-rise blocks MUST show stepped tiers (podium, setback shaft, crown) built from boxes that are also their colliders, so what is drawn equals what collides; this MUST NOT add draw calls per chunk.
+- **FR-043**: Shwedagon Pagoda MUST be drawn as a multi-tiered stupa with Shwedagon-like proportions — terraced plinth, octagonal base tiers, bell, moldings, inverted bowl, lotus bands, banana bud and hti spire — on a raised platform with smaller surrounding shrines, from procedural geometry baked into the bundle. Its colliders MUST enclose the silhouette (stacked cylinders), and rings and gems MUST keep 3 m from them.
+- **FR-044**: Streets MUST carry roadside trees (OSM trees plus planted rows along major roads), street lamps and shop/street signboards (procedural, no text from third parties), placed on sidewalks so that none is within 3 m of a ring spot, gem, the course or the takeoff line. Trees have colliders; lamps and signboards are thin and decorative.
+- **FR-045**: Moving vehicles MUST drive along road lanes and pedestrians MUST walk along sidewalks in loaded chunks, as instanced meshes (at most 4 draw calls in total) driven by a deterministic per-chunk simulation. They are scenery: they do not collide with the broom or block rings.
+- **FR-046**: The HUD MUST show the township the broom is over and the nearest named street within 60 m, from baked township outlines and street names (English name, else the Myanmar name).
+- **FR-040**: Notable landmarks MUST be drawn with distinct procedural geometry from a curated override table (OSM id, name, kind, approximate height; R-21): at least Shwedagon Pagoda, Sule Pagoda, Holy Trinity Cathedral, Yangon Central Railway Station and Sakura Tower. Their colliders MUST enclose what is drawn, rings and gems MUST keep 3 m from them, and the HUD MUST name a landmark when the broom is within 250 m of it.
 
 ### Key Entities
 
@@ -238,6 +288,8 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **Race state**: mode, phase (countdown, running, paused, finished), next ring, elapsed time, missed-ring flag and validity.
 - **Settings**: the player's choices from FR-007; stored locally.
 - **Best time**: the best valid time per course, and optionally a ghost path; stored locally.
+- **Map manifest and chunks**: the baked Yangon map: version, source date, origin, chunk size, and per chunk its key, bounds, file and SHA-256 hash; each chunk holds buildings (oriented boxes with height, facade and roof style), landmarks, streets, water, ring spots and gem spots.
+- **Hunt state**: Ring Hunt phase, remaining time, active and next ring, score, rings passed, narrow-gap rings passed and gems collected.
 
 ## Success Criteria *(mandatory)*
 
@@ -247,12 +299,15 @@ In Time Trial, a translucent ghost replays the player's best run.
 - **SC-002**: With synthetic input, tracking loss meets FR-003 timings within one simulation step, speed never increases while tracking is stale or lost, stale samples are never applied, and a simulated camera or model failure leaves keyboard play available.
 - **SC-003**: From a clean clone, a locked dependency install, lint, type check, unit tests, browser tests and the static build all succeed with the documented commands.
 - **SC-004**: Performance is recorded per tested device and browser: average and 95th-percentile frame time at High and Low quality, against targets of 60 FPS (High, capable desktop) and 30 FPS (Low), plus inference time and rate. Any device or check not run is recorded as "unmeasured". Physical camera checks are recorded separately as passed, failed or unverified.
-- **SC-005**: An automated browser test confirms that, after the page loads, playing with camera control makes no network requests and writes nothing to storage except settings and best times.
+- **SC-005**: An automated browser test confirms that, after the page loads, playing with camera control makes no network requests other than same-origin map chunk files (no cross-origin requests at all) and writes nothing to storage except settings and best times.
 - **SC-006**: An automated browser test confirms the camera is turned off within 1 s of leaving the game, switching to keyboard, or hiding the page.
 - **SC-007**: Every menu and setting can be reached and changed with the keyboard alone, as checked by an automated browser test.
 - **SC-008**: Every push to `main` with passing checks is live at https://witchrider.thixpin.me within 10 minutes of the push, and a failing check never deploys.
 - **SC-009**: The post-deploy smoke test confirms a valid HTTPS certificate, an HTTP-to-HTTPS redirect, the security headers, correct content types for the model and WASM files, and a working menu, on every production deploy.
 - **SC-010**: Monthly hosting and CI/CD cost is $0, and the build stays within the Cloudflare Pages Free file-count and file-size limits, as checked in CI.
+- **SC-011**: An automated browser test confirms that a second load with an unchanged map requests only the manifest and no chunk, and a unit test confirms that changing one chunk's hash refetches and restores only that chunk.
+- **SC-013**: With the map streamed, a 30 s autopilot Ring Hunt on the maintainer's desktop GPU keeps 60 FPS (95th-percentile frame ≤ 18 ms) with at most 260 draw calls, and the baked map stays within about 2 MB raw (manual measurement recorded in `docs/implementation-status.md`).
+- **SC-012**: For several seeds, every generated hunt ring and every gem keeps at least 3 m from all colliders, and an automated keyboard run of Ring Hunt passes at least 5 rings in 3 minutes with every passed ring removed at once.
 
 ## Assumptions
 
@@ -261,7 +316,7 @@ Defaults chosen where the input did not specify (details and alternatives in [re
 - Players use a desktop browser with WebGL2 (latest Chrome or Edge as the main target; Firefox and Safari best effort). Mobile is out of scope.
 - "Reliable" camera input means shoulders and hips are clearly visible (at least 60% confidence) and the torso size is close to the calibrated size.
 - When tracking goes stale, speed falls to half of cruise speed over 0.5 s; after resuming, it builds back to cruise over at least 1 s.
-- The world is 4 km × 4 km, with flight allowed between 5 m and 600 m altitude; warnings start 100 m from the edge.
+- The world is 12 km × 12 km (FR-032), with flight allowed between 5 m and 600 m altitude; warnings start 100 m from the edge.
 - A missed ring adds no time penalty; the player must turn back and pass it.
 - A comfortable calibration movement is at most 20° of torso lean from neutral and at most 0.6 × torso length of hand travel up or down; larger samples are rejected.
 - Calibration is not stored; the player recalibrates each session because it is derived from their body.
